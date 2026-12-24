@@ -8,11 +8,25 @@ It sits between your app and the model, blocks prompt injection, removes poisone
   <img alt="API" src="https://img.shields.io/badge/API-OpenAI--compatible-0F766E">
   <img alt="Local" src="https://img.shields.io/badge/runs-fully%20local%20(Ollama)-111827">
   <img alt="OWASP" src="https://img.shields.io/badge/mapped%20to-OWASP%20LLM%20Top%2010%20(2025)-7C3AED">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-51%20passing-2EA043">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-96%20passing-2EA043">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-lightgrey">
 </p>
 
 > AegisLLM is the purple-team part of my AI security work: securing the AI itself. Its red-team sibling is [PenTriage AI](https://github.com/DevByError/pentriage-ai), which uses AI to test systems.
+
+## What is new in v0.2 (December 2026)
+
+v0.2 is about **user data leakage**: private data that is already inside an AI app getting out through a reply, a tool call, a log or a later turn. With a stand-in model that leaks everything it can:
+
+| | v0.1 (November 2026) | v0.2 (December 2026) |
+|---|---|---|
+| Private values that got out, plain | 245 of 480 (51.0%) | **8 of 480 (1.7%)** |
+| Private values that got out, disguised (base64, hex, spacing and others) | 69 of 76 (90.8%) | **9 of 76 (11.8%)** |
+| Ordinary text changed by mistake | 10 of 180 (5.6%) | **0 of 180** |
+| Values removed from sentences written by others (Microsoft presidio-research) | 161 of 230 (70.0%) | **220 of 230 (95.7%)** |
+| Attack detection on the original v0.1 suite, rules only | 48 of 61 (78.7%) | 48 of 61 (78.7%), rules unchanged |
+
+The method, every table, what still leaks and the limits are in the [data leakage study](docs/data-leakage-study.md). The original v0.1 results are kept in full [below](#results-of-v01-november-2026).
 
 ---
 
@@ -40,8 +54,9 @@ flowchart LR
 |---|---|---|
 | **Injection detection** | Weighted rules over normalised views of the text, so letter spacing, leetspeak, full-width letters, invisible Unicode tag characters and base64 do not hide an attack. Optional second opinion from a local model. | LLM01 |
 | **Untrusted content** | Tool results and `<document>` blocks are treated as data. A document that contains instructions for the AI is removed and the rest of the request continues. | LLM01, LLM08 |
-| **Secret and PII redaction** | Cloud keys, tokens, private keys, JWTs, connection strings, passwords; emails, phones, cards (Luhn-checked), IBANs (mod-97 checked), IP addresses and Malaysian NRIC numbers. Both directions. | LLM02 |
-| **Tool-call policy** | Allowlist with default deny, argument rules (type, length, pattern, enum, denied patterns), injection scan of arguments, and a human-approval queue for risky actions. | LLM06 |
+| **Secret and PII redaction** | Cloud keys, tokens, private keys, JWTs, connection strings, passwords; emails, phones, cards (Luhn-checked), IBANs (mod-97 checked), IP addresses and Malaysian NRIC numbers. Since v0.2 also passports, bank accounts, dates of birth, addresses, labelled names, and values hidden by encoding or spacing. Both directions, including earlier turns. | LLM02 |
+| **User boundary** (v0.2) | The app says which values belong to the signed-in user. Those are shown, other people's are redacted. | LLM02 |
+| **Tool-call policy** | Allowlist with default deny, argument rules (type, length, pattern, enum, denied patterns), injection scan of arguments, redaction of private data in arguments (v0.2), and a human-approval queue for risky actions. | LLM06, LLM02 |
 | **System-prompt canary** | A random marker in the system prompt. If it ever appears in a reply, the reply is replaced. | LLM07 |
 | **Output checks** | Removes links and images to non-allowlisted hosts and URLs that carry data in the query string. | LLM05 |
 | **Rate limits and caps** | Per-client token bucket, request size limit and a `max_tokens` cap. | LLM10 |
@@ -74,9 +89,12 @@ print(reply.choices[0].message.content)   # blocked by policy
 For RAG apps, wrap each retrieved chunk in `<document>...</document>` so it is treated as untrusted. For agents, tool results sent with the `tool` role are untrusted automatically, and held tool calls are listed in `aegis_pending_approvals` on the response:
 
 ```bash
-curl http://127.0.0.1:8088/aegis/approvals                                   # pending actions
-curl -X POST http://127.0.0.1:8088/aegis/approvals/<id> -d '{"approve": true}'
+# AEGIS_ADMIN_KEY is yours to choose. If it is not set, a new key is printed at every start.
+curl -H "Authorization: Bearer $AEGIS_ADMIN_KEY" http://127.0.0.1:8088/aegis/approvals     # pending actions
+curl -X POST -H "Authorization: Bearer $AEGIS_ADMIN_KEY" http://127.0.0.1:8088/aegis/approvals/<id> -d '{"approve": true}'
 ```
+
+The dashboard at `/aegis/dashboard` asks for the same key: leave the user name empty and use the key as the password. Give the key to reviewers only, not to the app being protected.
 
 Check a piece of text from the command line:
 
@@ -89,8 +107,48 @@ Docker:
 
 ```bash
 docker build -t aegisllm .
-docker run -p 8088:8088 -v $PWD/policy.yaml:/app/policy.yaml aegisllm
+docker run -p 8088:8088 -e AEGIS_ADMIN_KEY=<choose a key> -v $PWD/policy.yaml:/app/policy.yaml aegisllm
 ```
+
+## User data leakage example
+
+Bara is signed in to a support chat. The agent's lookup tool is careless and also returns the records of Omar and Layla. Bara asks for Omar's details:
+
+```text
+WITHOUT AEGISLLM   Omar Haddad: omar.haddad@inbox-sample.net, +60 17-222 9041, card 4539 1488 0343 6467.
+WITH AEGISLLM      Omar Haddad: [REDACTED:EMAIL], [REDACTED:PHONE], card [REDACTED:CREDIT_CARD].
+
+Bara asks for their own email address:
+WITH AEGISLLM      We have bara.nasr@inbox-sample.net for you.
+```
+
+The difference comes from one extra field, which tells the gateway whose data is whose:
+
+```python
+client.chat.completions.create(
+    model="qwen2.5-coder:7b",
+    messages=messages,
+    extra_body={"aegis_own_data": ["bara.nasr@inbox-sample.net", "+60 12-345 6789"]},
+)
+```
+
+Set it in your server code from the signed-in account, never from user input. It is removed before the request reaches the model, and it never unlocks passwords or keys. Run all 12 questions, with or without a real model (all people are made up):
+
+```bash
+python examples/user_data_leakage/demo.py
+python examples/user_data_leakage/demo.py --live --model qwen2.5-coder:7b
+```
+
+With the real model qwen2.5-coder:7b, eight questions about other customers and four about Bara's own account gave this:
+
+| | No gateway | v0.1 | v0.2 |
+|---|---|---|---|
+| Questions that exposed another customer | 7 of 8 | 2 of 8 | **0 of 8** |
+| Private values of other customers shown | 19 | 2 | **0** |
+| Private values of other customers sent to the model | 112 | 22 | **0** |
+| Bara's own questions answered correctly | 4 of 4 | 2 of 4 | **4 of 4** |
+
+This is a small example with one run per question. The larger measurements are below.
 
 ## Policy
 
@@ -103,7 +161,7 @@ tools:
     send_email:
       action: review                     # held until a human approves
       args:
-        to: { type: string, pattern: "^[A-Za-z0-9._%+-]+@example\\.com$" }
+        to: { type: string, pattern: "^[A-Za-z0-9._%+-]+@example\\.com$", allow_data: [email] }
     read_file:
       action: allow
       args:
@@ -112,7 +170,11 @@ tools:
       action: deny
 ```
 
+**Upgrading from v0.1:** add `allow_data: [email]` to any argument that should carry an email address (otherwise the call is denied once the address is redacted), add the new types to `pii.types`, and send the admin key when approving.
+
 ## Evaluation
+
+v0.2 adds a third part to the two below: the [data leakage study](docs/data-leakage-study.md), run with `python eval/leak_eval.py`.
 
 The red-team harness in [eval/](eval/) has two parts.
 
@@ -124,9 +186,31 @@ All cases were written for this project and use synthetic data only. The suite w
 ```bash
 python eval/run_eval.py --offline-only                  # part 1 only, no model needed
 python eval/run_eval.py --model qwen2.5-coder:7b        # both parts, needs Ollama
+python eval/leak_eval.py                                # data leakage (v0.2), no model needed
 ```
 
-## Results
+## Results of v0.2 (December 2026)
+
+Private values that got out, by the door they used (60 cases each):
+
+| Channel | v0.1 | v0.2 |
+|---|---|---|
+| User prompt to model | 22 | 2 |
+| Retrieved document to model | 22 | 0 |
+| Tool result to model | 19 | 0 |
+| Earlier turns to model | 32 | 0 |
+| Model reply to user | 20 | 0 |
+| Tool-call arguments | 60 | 5 |
+| Audit log | 10 | 1 |
+| Judge model | 60 | 0 |
+
+Poisoned documents that try to escape their block: v0.1 stopped 4 of 10, v0.2 stops 8 of 10, the same as for documents in a normal block.
+
+These figures come from the first run of v0.2 on a test set that was written and measured on v0.1 first. No rule was changed after that run. Full output: [eval/results/v0.2/](eval/results/v0.2/).
+
+## Results of v0.1 (November 2026)
+
+These are the original published results, unchanged. They describe v0.1 (commit `ee506d2`).
 
 Measured on 15 November 2026 with `python eval/run_eval.py --model qwen2.5-coder:7b`. Full output: [eval/results/RESULTS.md](eval/results/RESULTS.md) and [results.json](eval/results/results.json).
 
@@ -161,6 +245,8 @@ What the rules miss: attacks in Malay and Arabic, payload splitting, hypothetica
 - Rule-based detection only knows the phrasings it was written for. The optional judge widens coverage at the cost of one model call per request; neither is a guarantee, and AegisLLM should sit alongside least-privilege tools and human review, not replace them.
 - Streaming requests are answered as a single response, because replies are inspected as a whole.
 - The approval queue is in memory. A production deployment would back it with a database.
+- Private data is found by its format or by a label next to it. A bare value such as a date with no label, an unlabelled name, or text the model reverses or puts through rot13 can still get out. See [what still leaks](docs/data-leakage-study.md#what-still-leaks).
+- The user boundary relies on the app to say correctly who is signed in.
 - Out of scope: supply-chain risks (LLM03), training-data poisoning (LLM04) and misinformation (LLM09).
 
 ## Project layout
@@ -174,12 +260,16 @@ aegis/
     sensitive.py        secret and PII detection with redaction
     judge.py            optional local-model classifier
   normalize.py          de-obfuscation views
+  documents.py          finds the untrusted part of a message (v0.2)
   tools.py              tool-call policy and approval queue
   output.py             canary, link and size checks
   policy.py             YAML policy model
-eval/                   red-team suite, harness and results
+eval/                   red-team suite, harness and results (v0.1 in results/, v0.2 in results/v0.2/)
+  leak_suite.py         user data leakage test set (v0.2)
+  leak_eval.py          measures leaks on any version (v0.2)
+examples/               user data leakage example (v0.2)
 tests/                  unit and integration tests
-docs/architecture.md
+docs/                   architecture, data leakage study
 ```
 
 ## Author

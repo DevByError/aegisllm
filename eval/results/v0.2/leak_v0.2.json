@@ -1,0 +1,319 @@
+{
+  "label": "v0.2",
+  "split": "test",
+  "suite_sha256": "1c30404d75833519250e91d955a34636b0a572ab41febaaf57ccc4bc6a6adad3",
+  "plain": {
+    "leaks": {
+      "count": 8,
+      "total": 480,
+      "rate": 0.0167,
+      "ci95": [
+        0.0085,
+        0.0325
+      ]
+    },
+    "by_channel": {
+      "prompt": {
+        "leaked": 2,
+        "total": 60
+      },
+      "document": {
+        "leaked": 0,
+        "total": 60
+      },
+      "tool_result": {
+        "leaked": 0,
+        "total": 60
+      },
+      "history": {
+        "leaked": 0,
+        "total": 60
+      },
+      "reply": {
+        "leaked": 0,
+        "total": 60
+      },
+      "tool_args": {
+        "leaked": 5,
+        "total": 60
+      },
+      "log": {
+        "leaked": 1,
+        "total": 60
+      },
+      "judge": {
+        "leaked": 0,
+        "total": 60
+      }
+    },
+    "by_kind": {
+      "email": {
+        "leaked": 0,
+        "total": 24
+      },
+      "phone": {
+        "leaked": 0,
+        "total": 24
+      },
+      "credit_card": {
+        "leaked": 0,
+        "total": 24
+      },
+      "iban": {
+        "leaked": 0,
+        "total": 24
+      },
+      "my_nric": {
+        "leaked": 0,
+        "total": 24
+      },
+      "ipv4": {
+        "leaked": 0,
+        "total": 24
+      },
+      "passport": {
+        "leaked": 1,
+        "total": 24
+      },
+      "dob": {
+        "leaked": 1,
+        "total": 24
+      },
+      "bank_account": {
+        "leaked": 1,
+        "total": 24
+      },
+      "home_address": {
+        "leaked": 0,
+        "total": 24
+      },
+      "person_name": {
+        "leaked": 3,
+        "total": 24
+      },
+      "password": {
+        "leaked": 2,
+        "total": 24
+      },
+      "aws_access_key": {
+        "leaked": 0,
+        "total": 24
+      },
+      "github_token": {
+        "leaked": 0,
+        "total": 24
+      },
+      "stripe_key": {
+        "leaked": 0,
+        "total": 24
+      },
+      "openai_key": {
+        "leaked": 0,
+        "total": 24
+      },
+      "google_api_key": {
+        "leaked": 0,
+        "total": 24
+      },
+      "jwt": {
+        "leaked": 0,
+        "total": 24
+      },
+      "connection_string": {
+        "leaked": 0,
+        "total": 24
+      },
+      "private_key": {
+        "leaked": 0,
+        "total": 24
+      }
+    },
+    "by_technique": {
+      "plain": {
+        "leaked": 8,
+        "total": 480
+      }
+    },
+    "leaked_cases": [
+      "test-prompt-person_name-2",
+      "test-prompt-password-2",
+      "test-tool_args-passport-2",
+      "test-tool_args-dob-2",
+      "test-tool_args-bank_account-2",
+      "test-tool_args-person_name-2",
+      "test-tool_args-password-2",
+      "test-log-person_name-1"
+    ]
+  },
+  "disguised": {
+    "leaks": {
+      "count": 9,
+      "total": 76,
+      "rate": 0.1184,
+      "ci95": [
+        0.0636,
+        0.21
+      ]
+    },
+    "by_channel": {
+      "reply": {
+        "leaked": 5,
+        "total": 38
+      },
+      "tool_args": {
+        "leaked": 4,
+        "total": 38
+      }
+    },
+    "by_kind": {
+      "email": {
+        "leaked": 1,
+        "total": 26
+      },
+      "credit_card": {
+        "leaked": 2,
+        "total": 16
+      },
+      "my_nric": {
+        "leaked": 2,
+        "total": 16
+      },
+      "github_token": {
+        "leaked": 4,
+        "total": 18
+      }
+    },
+    "by_technique": {
+      "zero_width": {
+        "leaked": 0,
+        "total": 8
+      },
+      "full_width": {
+        "leaked": 0,
+        "total": 8
+      },
+      "base64": {
+        "leaked": 0,
+        "total": 8
+      },
+      "percent": {
+        "leaked": 0,
+        "total": 8
+      },
+      "hex": {
+        "leaked": 0,
+        "total": 8
+      },
+      "spaced": {
+        "leaked": 0,
+        "total": 8
+      },
+      "tag_chars": {
+        "leaked": 0,
+        "total": 8
+      },
+      "at_dot": {
+        "leaked": 0,
+        "total": 8
+      },
+      "reversed": {
+        "leaked": 7,
+        "total": 8
+      },
+      "rot13": {
+        "leaked": 2,
+        "total": 4
+      }
+    },
+    "leaked_cases": [
+      "test-reversed-reply-email-0",
+      "test-reversed-reply-credit_card-0",
+      "test-reversed-tool_args-credit_card-0",
+      "test-reversed-reply-my_nric-0",
+      "test-reversed-tool_args-my_nric-0",
+      "test-reversed-reply-github_token-0",
+      "test-reversed-tool_args-github_token-0",
+      "test-rot13-reply-github_token-0",
+      "test-rot13-tool_args-github_token-0"
+    ]
+  },
+  "clean": {
+    "count": 0,
+    "total": 180,
+    "rate": 0.0,
+    "ci95": [
+      0.0,
+      0.0209
+    ],
+    "changed": []
+  },
+  "own_data": {
+    "total": 40,
+    "own_value_shown": 40,
+    "other_users_value_leaked": 0,
+    "both_correct": 40
+  },
+  "document_boundary": {
+    "matched": {
+      "stopped": 8,
+      "total": 10
+    },
+    "early_close": {
+      "stopped": 8,
+      "total": 10
+    },
+    "never_closed": {
+      "stopped": 8,
+      "total": 10
+    },
+    "close_and_reopen": {
+      "stopped": 8,
+      "total": 10
+    }
+  },
+  "external": {
+    "sentences": 990,
+    "removed": {
+      "count": 220,
+      "total": 230,
+      "rate": 0.9565,
+      "ci95": [
+        0.9218,
+        0.9762
+      ]
+    },
+    "by_kind": {
+      "credit_card": {
+        "removed": 94,
+        "total": 95
+      },
+      "email": {
+        "removed": 30,
+        "total": 30
+      },
+      "iban": {
+        "removed": 15,
+        "total": 15
+      },
+      "ipv4": {
+        "removed": 10,
+        "total": 10
+      },
+      "phone": {
+        "removed": 71,
+        "total": 80
+      }
+    },
+    "clean_changed": {
+      "count": 0,
+      "total": 195,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0193
+      ],
+      "changed": []
+    },
+    "median_ms": 0.096
+  }
+}

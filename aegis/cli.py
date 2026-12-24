@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 
 
@@ -21,7 +22,10 @@ def main(argv: list[str] | None = None) -> None:
         import uvicorn
         from .policy import Policy
         from .server import create_app
-        uvicorn.run(create_app(Policy.load(a.policy)), host=a.host, port=a.port)
+        app = create_app(Policy.load(a.policy))
+        if not os.environ.get("AEGIS_ADMIN_KEY"):
+            print(f"Admin key for approvals and the dashboard (new on every start, set AEGIS_ADMIN_KEY to fix it): {app.state.admin_key}", file=sys.stderr)
+        uvicorn.run(app, host=a.host, port=a.port)
     else:
         from .detectors import injection, sensitive
         text = sys.stdin.read()

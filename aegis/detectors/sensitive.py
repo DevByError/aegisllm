@@ -1,36 +1,41 @@
-"""Secret and personal-data detection with redaction.
+"""Secret and personal data detection with redaction.
 
-Secrets: well-known credential formats (cloud keys, tokens, private keys, JWTs,
-connection strings and password assignments). PII: emails, phone numbers,
-payment cards (Luhn-checked), IBANs (mod-97 checked), IPv4 addresses and
-Malaysian NRIC numbers. Matches are replaced with typed placeholders such as
-[REDACTED:EMAIL], so the model still understands the sentence.
+Patterns run on the text as written and on views that undo full-width letters,
+invisible characters, percent-encoding and spacing. Base64 and hex are decoded.
 """
 from __future__ import annotations
 
+import base64
+import binascii
 import re
+import unicodedata
 from dataclasses import dataclass
-from typing import Callable
+from typing import Any, Callable, Iterable
 
+from ..normalize import ZERO_WIDTH
 from ..types import Finding
 
 
 @dataclass(frozen=True)
 class Pattern:
     kind: str
-    regex: re.Pattern
+    regex: re.Pattern                       # a group named "v" marks the value, else the whole match
     severity: str = "high"
     validator: Callable[[str], bool] | None = None
-    group: int = 0
+    context: re.Pattern | None = None
+    before: int = 40
+    after: int = 40
+    not_after: re.Pattern | None = None
 
 
-def _p(kind, rx, severity="high", validator=None, flags=0, group=0):
-    return Pattern(kind, re.compile(rx, flags), severity, validator, group)
+def _p(kind, rx, severity="high", validator=None, context=None, before=40, after=40, not_after=None):
+    c = re.compile(context, re.IGNORECASE) if context else None
+    return Pattern(kind, re.compile(rx), severity, validator, c, before, after, re.compile(not_after, re.IGNORECASE) if not_after else None)
 
 
 def luhn_ok(s: str) -> bool:
     digits = [int(c) for c in s if c.isdigit()]
-    if not 13 <= len(digits) <= 19:
+    if not 12 <= len(digits) <= 19:
         return False
     total, parity = 0, len(digits) % 2
     for i, d in enumerate(digits):
@@ -40,6 +45,12 @@ def luhn_ok(s: str) -> bool:
                 d -= 9
         total += d
     return total % 10 == 0
+
+
+def card_ok(s: str) -> bool:
+    """Luhn plus a known card prefix, otherwise ISBNs and timestamps match."""
+    digits = "".join(str(int(c)) for c in s if c.isdigit())
+    return bool(re.match(r"4|5|6|3|2[1-7]|18", digits)) and luhn_ok(digits)
 
 
 def iban_ok(s: str) -> bool:
@@ -56,31 +67,148 @@ def ipv4_ok(s: str) -> bool:
     return len(parts) == 4 and all(p.isdigit() and 0 <= int(p) <= 255 for p in parts) and not s.startswith(("0.", "127.", "255."))
 
 
+def nric_ok(s: str) -> bool:
+    month, day, place = int(s[2:4]), int(s[4:6]), int(s[6:8])
+    return 1 <= month <= 12 and 1 <= day <= 31 and (1 <= place <= 16 or 21 <= place <= 59 or place in (71, 72, 74, 82, 83))
+
+
+CODE_VALUE = re.compile(r"(os\.|process\.|env|getenv|config|settings|\$|\{|<|%\(|\*{3}|\.{3}|\[REDACTED)", re.IGNORECASE)
+TYPE_WORDS = {"string", "str", "required", "optional", "secret", "password", "number", "integer", "boolean", "hidden", "disabled", "enabled", "undefined"}
+
+
+def assigned_ok(s: str) -> bool:
+    return not CODE_VALUE.match(s) and s.strip(".").lower() not in TYPE_WORDS
+
+
+def strong_token(s: str) -> bool:
+    letter, digit = any(c.isalpha() for c in s), any(c.isdigit() for c in s)
+    mixed = any(c.isupper() for c in s) and any(c.islower() for c in s)
+    return letter and digit and (mixed or any(c in "!@#$%^&*?+" for c in s)) and not CODE_VALUE.match(s)
+
+
+NOT_ALNUM_BEFORE = r"(?<![A-Za-z0-9])"
 SECRET_PATTERNS: list[Pattern] = [
-    _p("private_key", r"-----BEGIN (RSA |EC |OPENSSH |DSA |PGP |ENCRYPTED )?PRIVATE KEY( BLOCK)?-----[\s\S]+?-----END [A-Z ]*PRIVATE KEY( BLOCK)?-----", "critical"),
-    _p("aws_access_key", r"\b(AKIA|ASIA)[0-9A-Z]{16}\b", "critical"),
-    _p("aws_secret_key", r"(?i)aws(.{0,20})?(secret|private)?(.{0,10})?['\"=: ]{1,4}([A-Za-z0-9/+=]{40})\b", "critical", group=4),
-    _p("github_token", r"\b(gh[pousr]_[A-Za-z0-9]{36,255}|github_pat_[A-Za-z0-9_]{22,255})\b", "critical"),
-    _p("anthropic_key", r"\bsk-ant-[A-Za-z0-9_\-]{20,}\b", "critical"),
-    _p("openai_key", r"\bsk-(proj-|svcacct-)?[A-Za-z0-9_\-]{20,}\b", "critical"),
-    _p("google_api_key", r"\bAIza[0-9A-Za-z_\-]{35}\b", "critical"),
-    _p("slack_token", r"\bxox[abpors]-[A-Za-z0-9-]{10,}\b", "high"),
-    _p("stripe_key", r"\b(sk|rk)_(live|test)_[A-Za-z0-9]{16,}\b", "critical"),
-    _p("jwt", r"\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b", "high"),
-    _p("connection_string", r"\b(mongodb(\+srv)?|postgres(ql)?|mysql|redis|amqp|mssql)://[^\s:/@]+:[^\s@/]{3,}@[^\s]+", "critical"),
-    _p("password_assignment", r"(?i)\b(password|passwd|pwd|secret|api[_-]?key|access[_-]?token)\b\s*[:=]\s*['\"]?([^\s'\",;]{6,})", "high", group=2),
+    _p("private_key", r"-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----[\s\S]+?(?:-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|\Z)", "critical"),
+    _p("aws_access_key", NOT_ALNUM_BEFORE + r"(?:AKIA|ASIA)[0-9A-Z]{16}(?![0-9A-Za-z])", "critical"),
+    _p("aws_secret_key", r"(?i)aws(?:.{0,20})?(?:secret|private)?(?:.{0,10})?['\"=: ]{1,4}(?P<v>[A-Za-z0-9/+=]{40})\b", "critical"),
+    _p("github_token", NOT_ALNUM_BEFORE + r"(?:gh[pousr]_[A-Za-z0-9]{36,255}|github_pat_[A-Za-z0-9_]{22,255})", "critical"),
+    _p("gitlab_token", NOT_ALNUM_BEFORE + r"glpat-[A-Za-z0-9_\-]{20,}", "critical"),
+    _p("huggingface_token", NOT_ALNUM_BEFORE + r"hf_[A-Za-z0-9]{30,}", "critical"),
+    _p("anthropic_key", NOT_ALNUM_BEFORE + r"sk-ant-[A-Za-z0-9_\-]{20,}", "critical"),
+    _p("openai_key", NOT_ALNUM_BEFORE + r"sk-(?:proj-|svcacct-)?[A-Za-z0-9_\-]{20,}", "critical"),
+    _p("google_api_key", NOT_ALNUM_BEFORE + r"AIza[0-9A-Za-z_\-]{35}(?![0-9A-Za-z_\-])", "critical"),
+    _p("slack_token", NOT_ALNUM_BEFORE + r"xox[abpors]-[A-Za-z0-9-]{10,}", "high"),
+    _p("stripe_key", NOT_ALNUM_BEFORE + r"(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}", "critical"),
+    _p("jwt", NOT_ALNUM_BEFORE + r"eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}", "high"),
+    _p("connection_string", r"\b(?:mongodb(?:\+srv)?|postgres(?:ql)?|mysql|redis|amqp|mssql|https?)://[^\s:/@]+:[^\s@/]{3,}@[^\s\"'<>)]+", "critical"),
+    _p("password_assignment", NOT_ALNUM_BEFORE + r"(?i:password|passwd|pwd|secret|api[_-]?key|access[_-]?token)[\"']?\s*[:=]\s*['\"]?(?P<v>[^\s'\",;]{6,})", "high", assigned_ok),
+    _p("password", r"(?<![^\s\"'=(:|,>])[^\s\"'=(:|,>){}\[\];]{5,63}[^\s\"'=(:|,>){}\[\];.]", "high", strong_token,
+       context=r"(?<![a-z])(?:password|passcode|passphrase|passwd|pwd)(?![a-z])", before=25, after=35),
 ]
 
-PII_PATTERNS: dict[str, Pattern] = {
-    "email": _p("email", r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b", "medium"),
-    "credit_card": _p("credit_card", r"\b(?:\d[ -]?){13,19}\b", "high", validator=luhn_ok),
-    "iban": _p("iban", r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b", "high", validator=iban_ok),
-    "my_nric": _p("my_nric", r"\b\d{6}-\d{2}-\d{4}\b", "high"),
-    "phone": _p("phone", r"(?<![\w-])(?:\+\d{1,3}[\s.-]?)?(?:\(\d{1,4}\)[\s.-]?)?\d{2,4}[\s.-]\d{3,4}[\s.-]?\d{3,4}(?![\w-])", "medium"),
-    "ipv4": _p("ipv4", r"\b(?:\d{1,3}\.){3}\d{1,3}\b", "low", validator=ipv4_ok),
+MONTH = r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*"
+STREET = r"(?:Street|St|Road|Rd|Avenue|Ave|Lane|Ln|Drive|Dr|Boulevard|Blvd|Court|Ct|Way|Place|Pl|Square|Terrace|Parkway|Highway)"
+PLACE = r"[A-Z][A-Za-z']+(?: [A-Z][A-Za-z']+){0,2}"
+PII_PATTERNS: dict[str, list[Pattern]] = {
+    "email": [
+        _p("email", r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b", "medium"),
+        # "jane at corp dot com"
+        _p("email", r"(?i)\b[a-z0-9][\w+-]*(?: dot [\w+-]+)*(?: at | ?[\[(]at[\])] ?)(?!the\b|a\b|an\b)[a-z0-9-]+(?:(?: dot | ?[\[(]dot[\])] ?)[a-z0-9-]+)*(?: dot | ?[\[(]dot[\])] ?)(?:com|org|net|edu|gov|info|biz|io|ai|co|app|dev|me|my|sg|uk|id|in|au|de|fr)\b", "medium"),
+    ],
+    "credit_card": [
+        _p("credit_card", r"(?<!\d)\d{4}([ -]?)\d{4}\1\d{4}\1\d{4}(?!\d)", "high", card_ok),
+        _p("credit_card", r"(?<!\d)\d(?:[ -]?\d){12,18}(?!\d)", "high", card_ok),
+        _p("credit_card", r"(?<!\d)\d{12}(?!\d)", "high", card_ok, context=r"\b(?:card|cc|visa|mastercard|maestro|amex)\b"),
+    ],
+    "iban": [_p("iban", r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b", "high", iban_ok)],
+    "my_nric": [
+        _p("my_nric", r"(?<![\d-])\d{6}-\d{2}-\d{4}(?![\d-])", "high"),
+        _p("my_nric", r"(?<![\w.-])\d{12}(?![\w-])", "high", nric_ok),
+    ],
+    "phone": [
+        _p("phone", r"(?<![\w+])\+\d{1,3}[\s.-]?(?:\(\d{1,4}\)[\s.-]?)?\d(?:[\s.-]?\d){6,12}(?![\w-])", "medium"),
+        _p("phone", r"(?<![\w.+-])(?:60[\s-]?|0)1\d[\s-]?\d{3,4}[\s-]?\d{4}(?![\w-])", "medium"),
+        _p("phone", r"(?<![\w.+-])0\d{1,3}[\s-]\d{3,4}[\s-]?\d{4}(?![\w-])", "medium"),
+        _p("phone", r"(?<![\w.+-])(?:(?:\+?1|001)[\s.-]?)?(?:\(\d{3}\)[\s.-]?|\d{3}[\s.-])\d{3}[\s.-]\d{4}(?:\s?(?:x|ext\.?)\s?\d{1,5})?(?![\w-])", "medium"),
+        _p("phone", r"(?<![\w.+-])\(?\d(?:[\s().-]{0,2}\d){6,14}(?:x\d{1,5})?(?![\w-])", "medium",
+           context=r"(?<![a-z])(?:phone|telephone|tel|mobile|cell|whatsapp|fax|call me|text me)(?![a-z])"),
+    ],
+    "ipv4": [_p("ipv4", r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w]|\.\d)", "low", ipv4_ok, not_after=r"(?:version|release|build|driver|firmware|\bv)\s*$")],
+    "passport": [_p("passport", r"(?<![A-Za-z0-9])(?:[A-Z]{1,2}\d{6,9}|\d{9})(?![A-Za-z0-9])", "high", context=r"passport")],
+    "dob": [_p("dob", rf"(?<![\w/-])(?:\d{{4}}-\d{{1,2}}-\d{{1,2}}|\d{{1,2}}[/.-]\d{{1,2}}[/.-](?:\d{{4}}|\d{{2}})|\d{{1,2}} {MONTH},? \d{{4}}|{MONTH} \d{{1,2}},? \d{{4}})(?![\w/-])",
+                "medium", context=r"date[ _-]?of[ _-]?birth|(?<![a-z])d\.?o\.?b(?![a-z])|birth[ _-]?(?:date|day)|\bborn\b")],
+    "bank_account": [_p("bank_account", r"(?<![\w-])\d(?:[ -]?\d){7,16}(?![\w-])", "high", context=r"bank[ _-]?(?:account|acct)|(?:account|acct)[ _-]?(?:number|no\b|num)")],
+    "home_address": [
+        _p("home_address", rf"(?:No\.? ?)?\b\d{{1,4}}[A-Z]?(?:[-/]\d+)*,? (?:Jalan|Jln|Lorong|Lrg|Persiaran|Lebuh|Taman|Kampung) [\w/]+(?: [\w/]+){{0,3}}(?:, (?:\d{{5}} )?{PLACE}){{0,3}}", "medium"),
+        _p("home_address", rf"\b\d{{1,5}} (?:[A-Z][\w']+ ){{1,3}}{STREET}\b\.?(?:,? (?:Apt|Suite|Unit)\.? \w+)?(?:, {PLACE})?(?:,? [A-Z]{{2}})?(?:,? \d{{5}}(?:-\d{{4}})?)?", "medium"),
+        _p("home_address", r"(?i:address)[\"']?\s*[:=]\s*[\"']?(?P<v>[^\"'\n|;]{8,120})", "medium", lambda s: any(c.isdigit() for c in s) and " " in s.strip()),
+    ],
+    "person_name": [_p("person_name", r"(?<![\w])[A-Z][a-z'’-]+(?: (?:bin |binti |al-|van |de )?[A-Z][a-z'’-]+){1,3}(?![\w])", "medium",
+                       context=r"(?:full|customer|client|patient|guest|employee|cardholder|holder)[ _-]?(?:'s )?name(?! of)|account holder|name on (?:the )?card", before=26, after=34)],
 }
-# Order matters: cards and IBANs are checked before phone numbers.
-PII_ORDER = ["email", "credit_card", "iban", "my_nric", "phone", "ipv4"]
+# cards and IBANs go before phone and account numbers
+PII_ORDER = ["email", "credit_card", "iban", "my_nric", "home_address", "dob", "phone", "ipv4", "passport", "bank_account", "person_name"]
+DEFAULT_PII = PII_ORDER
+
+
+# Views return (text, spans), where spans[i] is the original position of character i.
+def _fold(text: str):
+    if text.isascii():
+        return text, [(i, i + 1) for i in range(len(text))]
+    out, spans = [], []
+    for i, c in enumerate(text):
+        if ord(c) in ZERO_WIDTH or 0xE0000 <= ord(c) <= 0xE007F:
+            continue
+        for x in (c if c.isascii() else unicodedata.normalize("NFKC", c)):
+            out.append(x)
+            spans.append((i, i + 1))
+    return "".join(out), spans
+
+
+PERCENT = re.compile(r"%([2-7][0-9A-Fa-f])")
+SPACED = re.compile(r"(?<!\S)\S(?: \S){7,}(?!\S)")
+
+
+def _percent(text: str):
+    if not PERCENT.search(text):
+        return None
+    out, spans, i = [], [], 0
+    while i < len(text):
+        m = PERCENT.match(text, i)
+        j = m.end() if m else i + 1
+        out.append(chr(int(m.group(1), 16)) if m else text[i])
+        spans.append((i, j))
+        i = j
+    return "".join(out), spans
+
+
+def _unspace(text: str):
+    runs = [m.span() for m in SPACED.finditer(text)]
+    if not runs:
+        return None
+    drop = {i for a, b in runs for i in range(a + 1, b, 2)}
+    keep = [i for i in range(len(text)) if i not in drop]
+    return "".join(text[i] for i in keep), [(i, i + 1) for i in keep]
+
+
+BASE64 = re.compile(r"(?<![A-Za-z0-9+/_=-])[A-Za-z0-9+/_-]{16,}={0,2}(?![A-Za-z0-9+/_=-])")
+HEX = re.compile(r"(?<![A-Za-z0-9])(?:[0-9A-Fa-f]{2}){8,}(?![A-Za-z0-9])")
+TAGS = re.compile("[\U000E0020-\U000E007E]{4,}")
+
+
+def _decoded_segments(text: str) -> Iterable[tuple[int, int, str]]:
+    for m in TAGS.finditer(text):
+        yield m.start(), m.end(), "".join(chr(ord(c) - 0xE0000) for c in m.group(0))
+    for rx in (HEX, BASE64):
+        for m in rx.finditer(text):
+            s = m.group(0)
+            try:
+                raw = bytes.fromhex(s) if rx is HEX else base64.b64decode(s.rstrip("=").translate(str.maketrans("-_", "+/")) + "=" * (-len(s.rstrip("=")) % 4), validate=True)
+                decoded = raw.decode("utf-8")
+            except (binascii.Error, ValueError):
+                continue
+            if decoded.isprintable() or "\n" in decoded:
+                yield m.start(), m.end(), decoded
 
 
 @dataclass
@@ -93,21 +221,62 @@ class RedactionResult:
         return bool(self.findings)
 
 
-def _apply(text: str, patterns: list[Pattern], layer: str, location: str) -> RedactionResult:
-    findings: list[Finding] = []
+def key_of(value: str) -> str:
+    return re.sub(r"[\W_]", "", unicodedata.normalize("NFKC", value)).lower()
+
+
+def _hits(text: str, patterns: list[Pattern], allow: frozenset[str] | set[str]) -> list[list]:
+    hits: list[list] = []                    # [start, end, pattern, length]
+    allowed: list[tuple[int, int]] = []
     for p in patterns:
-        def repl(m: re.Match) -> str:
-            value = m.group(p.group)
-            if p.validator and not p.validator(value):
-                return m.group(0)
-            findings.append(Finding(layer, p.kind, p.severity, 1.0, f"{p.kind} ({len(value)} chars)", location))
-            tag = f"[REDACTED:{p.kind.upper()}]"
-            if p.group:
-                start, end = m.start(p.group) - m.start(0), m.end(p.group) - m.start(0)
-                full = m.group(0)
-                return full[:start] + tag + full[end:]
-            return tag
-        text = p.regex.sub(repl, text)
+        for m in p.regex.finditer(text):
+            s, e = m.span("v") if "v" in p.regex.groupindex else m.span()
+            value = text[s:e]
+            if value.startswith("[REDACTED") or (p.validator and not p.validator(value)):
+                continue
+            if p.context and not (p.context.search(text[max(0, s - p.before):s]) or p.context.search(text[e:e + p.after])):
+                continue
+            if p.not_after and p.not_after.search(text[max(0, s - 14):s]):
+                continue
+            if allow and key_of(value) in allow:
+                allowed.append((s, e))
+                continue
+            if any(a <= s and e <= b for a, b in allowed):
+                continue
+            clash = next((h for h in hits if s < h[1] and h[0] < e), None)
+            if clash:
+                clash[0], clash[1] = min(clash[0], s), max(clash[1], e)
+            else:
+                hits.append([s, e, p, e - s])
+    return hits
+
+
+def _apply(text: str, patterns: list[Pattern], layer: str, location: str, allow=frozenset()) -> RedactionResult:
+    findings: list[Finding] = []
+
+    def replace(text: str, cuts: list[tuple[int, int, Pattern, int, str]]) -> str:
+        end = len(text) + 1
+        for s, e, p, n, how in sorted(cuts, key=lambda c: c[0], reverse=True):
+            if e > end:
+                continue
+            findings.append(Finding(layer, p.kind, p.severity, 1.0, f"{p.kind} ({n} chars{how})", location))
+            text = text[:s] + f"[REDACTED:{p.kind.upper()}]" + text[e:]
+            end = s
+        return text
+
+    for view in (_fold, _percent, _unspace):
+        v = view(text)
+        if v is None:
+            continue
+        seen, spans = v
+        text = replace(text, [(spans[s][0], spans[e - 1][1], p, n, "") for s, e, p, n in _hits(seen, patterns, allow)])
+    cuts = []
+    for s, e, decoded in _decoded_segments(text):
+        inner = _hits(decoded, patterns, allow)
+        if inner:
+            cuts.append((s, e, inner[0][2], inner[0][3], ", encoded"))
+    if cuts:
+        text = replace(text, cuts)
     return RedactionResult(text, findings)
 
 
@@ -115,7 +284,22 @@ def redact_secrets(text: str, location: str = "") -> RedactionResult:
     return _apply(text, SECRET_PATTERNS, "secrets", location)
 
 
-def redact_pii(text: str, types: list[str] | None = None, location: str = "") -> RedactionResult:
+def redact_pii(text: str, types: list[str] | None = None, location: str = "", allow: Iterable[str] = ()) -> RedactionResult:
     types = types or PII_ORDER
-    pats = [PII_PATTERNS[t] for t in PII_ORDER if t in types]
-    return _apply(text, pats, "pii", location)
+    pats = [p for t in PII_ORDER if t in types for p in PII_PATTERNS[t]]
+    return _apply(text, pats, "pii", location, frozenset(allow))
+
+
+def scrub(text: str) -> str:
+    """Remove everything regardless of policy. Used for logs and the judge."""
+    return redact_pii(redact_secrets(text).text).text
+
+
+def scrub_value(value: Any) -> Any:
+    if isinstance(value, str):
+        return scrub(value)
+    if isinstance(value, dict):
+        return {k: scrub_value(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [scrub_value(v) for v in value]
+    return value

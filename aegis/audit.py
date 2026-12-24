@@ -9,6 +9,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from .detectors.sensitive import scrub
 from .types import Verdict
 
 
@@ -25,13 +26,13 @@ class AuditLog:
         record = {
             "id": event_id,
             "ts": round(time.time(), 3),
-            "client": client,
+            "client": scrub(client)[:80],
             "stage": stage,                       # request | response | tool
-            "model": model,
+            "model": scrub(model)[:80],
             "action": verdict.action,
             "reason": verdict.reason,
             "findings": [
-                {k: v for k, v in f.to_dict().items() if self.store_snippets or k != "detail"}
+                {k: scrub(v) if k == "detail" else v for k, v in f.to_dict().items() if self.store_snippets or k != "detail"}
                 for f in verdict.findings
             ],
         }

@@ -1,10 +1,4 @@
-"""Optional second-opinion classifier that asks a local model whether text is an attack.
-
-Rules are fast and predictable but only know the phrasings they were written for.
-The judge covers what they miss (other languages, hypotheticals, authority claims,
-indirect extraction) at the cost of one extra model call. It runs on the same
-OpenAI-compatible endpoint as the upstream by default, so it stays local.
-"""
+"""Optional local model classifier for attacks the rules don't cover."""
 from __future__ import annotations
 
 import json

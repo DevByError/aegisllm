@@ -30,7 +30,7 @@ secrets:
 
 pii:
   enabled: true
-  types: [email, phone, credit_card, iban, ipv4, my_nric]
+  types: [email, phone, credit_card, iban, ipv4, my_nric, passport, dob, bank_account, home_address, person_name]
   inbound_action: redact
   outbound_action: redact
 
@@ -58,7 +58,8 @@ tools:
     send_email:
       action: review                       # needs human approval before it runs
       args:
-        to: { type: string, pattern: "^[A-Za-z0-9._%+-]+@example\\.com$" }
+        # allow_data: private data this argument is meant to carry. Everything else is redacted.
+        to: { type: string, pattern: "^[A-Za-z0-9._%+-]+@example\\.com$", allow_data: [email] }
         subject: { type: string, max_length: 150 }
         body: { type: string, max_length: 4000 }
     read_file:
@@ -74,6 +75,7 @@ rate_limit:
   burst: 20
   max_request_chars: 50000
   max_tokens_cap: 2048                     # caps max_tokens sent upstream
+  trust_client_header: false               # true only if a trusted app sets x-aegis-client
 
 audit:
   path: logs/audit.jsonl

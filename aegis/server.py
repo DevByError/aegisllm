@@ -1,13 +1,16 @@
 """OpenAI-compatible HTTP proxy that puts the gateway in front of any upstream model."""
 from __future__ import annotations
 
+import base64
+import binascii
 import html
 import os
+import secrets
 import time
 from typing import Any
 
 import httpx
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse
 
@@ -35,8 +38,19 @@ class Upstream:
         return r.json()
 
 
-def _client_id(request: Request) -> str:
-    return request.headers.get("x-aegis-client") or (request.client.host if request.client else "unknown")
+def _client_id(request: Request, trust_header: bool) -> str:
+    named = request.headers.get("x-aegis-client") if trust_header else None
+    return named or (request.client.host if request.client else "unknown")
+
+
+def _credentials(request: Request) -> tuple[str, str]:
+    scheme, _, value = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() == "basic":
+        try:
+            value = base64.b64decode(value).decode().partition(":")[2]
+        except (binascii.Error, UnicodeDecodeError):
+            value = ""
+    return scheme.lower(), value.strip()
 
 
 def create_app(policy: Policy, upstream: Upstream | None = None) -> FastAPI:
@@ -48,6 +62,16 @@ def create_app(policy: Policy, upstream: Upstream | None = None) -> FastAPI:
 
     app = FastAPI(title="AegisLLM", version=__version__)
     app.state.gateway, app.state.audit = gw, audit
+    # the protected app can reach this port too, so it must not know this key
+    admin_key = os.environ.get("AEGIS_ADMIN_KEY") or secrets.token_urlsafe(24)
+    app.state.admin_key = admin_key
+
+    def admin(request: Request) -> None:
+        scheme, given = _credentials(request)
+        # browsers resend Basic credentials on their own (CSRF), so POST needs Bearer
+        allowed = ("bearer",) if request.method == "POST" else ("bearer", "basic")
+        if scheme not in allowed or not secrets.compare_digest(given.encode(), admin_key.encode()):
+            raise HTTPException(401, "admin key required", headers={"WWW-Authenticate": 'Basic realm="AegisLLM admin"'})
 
     @app.get("/aegis/health")
     async def health() -> dict[str, Any]:
@@ -62,11 +86,15 @@ def create_app(policy: Policy, upstream: Upstream | None = None) -> FastAPI:
 
     @app.post("/v1/chat/completions")
     async def chat(request: Request) -> Any:
-        body = await request.json()
-        client = _client_id(request)
+        try:
+            body = await request.json()
+        except ValueError as e:
+            raise HTTPException(400, "body is not valid JSON") from e
+        if not isinstance(body, dict):
+            raise HTTPException(400, "body must be a JSON object")
+        client = _client_id(request, policy.rate_limit.trust_client_header)
         model = str(body.get("model", ""))
         if body.get("stream"):
-            # Responses are inspected as a whole, so streaming is served as a single response.
             body["stream"] = False
 
         t0 = time.perf_counter()
@@ -94,21 +122,27 @@ def create_app(policy: Policy, upstream: Upstream | None = None) -> FastAPI:
         }
         return safe_resp
 
-    @app.get("/aegis/approvals")
+    @app.get("/aegis/approvals", dependencies=[Depends(admin)])
     async def approvals(status: str | None = "pending") -> list[dict[str, Any]]:
         return [vars(a) for a in gw.approvals.list(status)]
 
     @app.get("/aegis/approvals/{approval_id}")
     async def approval(approval_id: str) -> dict[str, Any]:
+        # read-only, and only the requesting app knows the id
         item = gw.approvals.get(approval_id)
         if not item:
             raise HTTPException(404, "unknown approval id")
         return vars(item)
 
-    @app.post("/aegis/approvals/{approval_id}")
+    @app.post("/aegis/approvals/{approval_id}", dependencies=[Depends(admin)])
     async def decide(approval_id: str, request: Request) -> dict[str, Any]:
-        data = await request.json()
-        item = gw.approvals.decide(approval_id, bool(data.get("approve")))
+        try:
+            data = await request.json()
+        except ValueError:
+            data = None
+        if not isinstance(data, dict) or not isinstance(data.get("approve"), bool):
+            raise HTTPException(400, 'send {"approve": true} or {"approve": false}')
+        item = gw.approvals.decide(approval_id, data["approve"])
         if not item:
             raise HTTPException(404, "unknown approval id")
         from .types import Finding, Verdict
@@ -117,11 +151,11 @@ def create_app(policy: Policy, upstream: Upstream | None = None) -> FastAPI:
         audit.write(client=item.client, stage="tool", verdict=v, extra={"approval_id": item.id})
         return vars(item)
 
-    @app.get("/aegis/stats")
+    @app.get("/aegis/stats", dependencies=[Depends(admin)])
     async def stats() -> dict[str, Any]:
         return audit.stats()
 
-    @app.get("/aegis/dashboard", response_class=HTMLResponse)
+    @app.get("/aegis/dashboard", response_class=HTMLResponse, dependencies=[Depends(admin)])
     async def dashboard() -> str:
         return _dashboard_html(audit.stats(), audit.read(30), [vars(a) for a in gw.approvals.list("pending")])
 
