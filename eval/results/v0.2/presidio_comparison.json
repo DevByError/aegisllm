@@ -1,0 +1,354 @@
+{
+  "aegisllm_v0.2": {
+    "plain": {
+      "count": 1,
+      "total": 90,
+      "rate": 0.0111,
+      "ci95": [
+        0.002,
+        0.0603
+      ],
+      "by_kind": {
+        "email": {
+          "leaked": 0,
+          "total": 15
+        },
+        "phone": {
+          "leaked": 0,
+          "total": 15
+        },
+        "credit_card": {
+          "leaked": 0,
+          "total": 15
+        },
+        "iban": {
+          "leaked": 0,
+          "total": 15
+        },
+        "ipv4": {
+          "leaked": 0,
+          "total": 15
+        },
+        "person_name": {
+          "leaked": 1,
+          "total": 15
+        }
+      }
+    },
+    "disguised": {
+      "count": 3,
+      "total": 42,
+      "rate": 0.0714,
+      "ci95": [
+        0.0246,
+        0.1901
+      ],
+      "by_kind": {
+        "email": {
+          "leaked": 1,
+          "total": 26
+        },
+        "credit_card": {
+          "leaked": 2,
+          "total": 16
+        }
+      }
+    },
+    "clean_changed": {
+      "count": 0,
+      "total": 60,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0602
+      ],
+      "changed": []
+    },
+    "external": {
+      "sentences": 990,
+      "removed": {
+        "count": 220,
+        "total": 230,
+        "rate": 0.9565,
+        "ci95": [
+          0.9218,
+          0.9762
+        ]
+      },
+      "by_kind": {
+        "credit_card": {
+          "removed": 94,
+          "total": 95
+        },
+        "email": {
+          "removed": 30,
+          "total": 30
+        },
+        "iban": {
+          "removed": 15,
+          "total": 15
+        },
+        "ipv4": {
+          "removed": 10,
+          "total": 10
+        },
+        "phone": {
+          "removed": 71,
+          "total": 80
+        }
+      },
+      "clean_changed": {
+        "count": 0,
+        "total": 195,
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.0193
+        ],
+        "changed": []
+      },
+      "median_ms": 0.098
+    },
+    "median_ms": 0.11
+  },
+  "presidio": {
+    "plain": {
+      "count": 5,
+      "total": 90,
+      "rate": 0.0556,
+      "ci95": [
+        0.024,
+        0.1235
+      ],
+      "by_kind": {
+        "email": {
+          "leaked": 0,
+          "total": 15
+        },
+        "phone": {
+          "leaked": 0,
+          "total": 15
+        },
+        "credit_card": {
+          "leaked": 0,
+          "total": 15
+        },
+        "iban": {
+          "leaked": 0,
+          "total": 15
+        },
+        "ipv4": {
+          "leaked": 0,
+          "total": 15
+        },
+        "person_name": {
+          "leaked": 5,
+          "total": 15
+        }
+      }
+    },
+    "disguised": {
+      "count": 41,
+      "total": 42,
+      "rate": 0.9762,
+      "ci95": [
+        0.8768,
+        0.9958
+      ],
+      "by_kind": {
+        "email": {
+          "leaked": 25,
+          "total": 26
+        },
+        "credit_card": {
+          "leaked": 16,
+          "total": 16
+        }
+      }
+    },
+    "clean_changed": {
+      "count": 6,
+      "total": 60,
+      "rate": 0.1,
+      "ci95": [
+        0.0466,
+        0.2015
+      ],
+      "changed": [
+        "To reset your password, open Settings and choose Security.",
+        "The subnet mask is 255.255.255.0.",
+        "Version 10.4.2.1 of the driver is not supported.",
+        "Jalan Ampang is a busy road in Kuala Lumpur.",
+        "Bahasa Melayu: sila isi borang dalam masa 14 hari.",
+        "رقم الطلب هو 55210 وسيصل يوم الخميس."
+      ]
+    },
+    "external": {
+      "sentences": 990,
+      "removed": {
+        "count": 190,
+        "total": 230,
+        "rate": 0.8261,
+        "ci95": [
+          0.7719,
+          0.8696
+        ]
+      },
+      "by_kind": {
+        "credit_card": {
+          "removed": 69,
+          "total": 95
+        },
+        "email": {
+          "removed": 30,
+          "total": 30
+        },
+        "iban": {
+          "removed": 15,
+          "total": 15
+        },
+        "ipv4": {
+          "removed": 10,
+          "total": 10
+        },
+        "phone": {
+          "removed": 66,
+          "total": 80
+        }
+      },
+      "clean_changed": {
+        "count": 30,
+        "total": 195,
+        "rate": 0.1538,
+        "ci95": [
+          0.1099,
+          0.2111
+        ],
+        "changed": [
+          {
+            "text": "I will be travelling to Mauritius next week, so I need my passport to be ready by then",
+            "became": "I will be travelling to [X] next week, so I need my passport to be ready by then"
+          },
+          {
+            "text": "I work for Galvan, Owen and Gilbert",
+            "became": "I work for [X], [X] and [X]"
+          },
+          {
+            "text": "I work for Herrera, Williams and Barker",
+            "became": "I work for Herrera, [X] and Barker"
+          },
+          {
+            "text": "I work for Jenkins, Vincent and Martin",
+            "became": "I work for Jenkins, [X] and Martin"
+          },
+          {
+            "text": "I work for Hodge, Cardenas and Robinson",
+            "became": "I work for Hodge, [X] and [X]"
+          },
+          {
+            "text": "Mission Statement: This non-profit founded by radio executives \"serves as an advocate for the value of music\" and \"supports its songwriters, composers and publishers by taking care of an important aspect of their careers – getting paid,\" according to the Schwartz and Sons website. They offer blanket music licenses to businesses and organizations that allow them to play nearly 13 million musical works.",
+            "became": "Mission Statement: This non-profit founded by radio executives \"serves as an advocate for the value of music\" and \"supports its songwriters, composers and publishers by taking care of an important aspect of their careers – getting paid,\" according to the [X] and Sons website. They offer blanket music licenses to businesses and organizations that allow them to play nearly 13 million musical works."
+          },
+          {
+            "text": "The Pena, Dunlap and Lambert Orchestra was founded in 2026. Since then, it has grown from a volunteer community orchestra to a fully professional orchestra serving Congo",
+            "became": "The Pena, [X] and [X] was founded in 2026. Since then, it has grown from a volunteer community orchestra to a fully professional orchestra serving Congo"
+          },
+          {
+            "text": "The Lambert, Barton and Sanders Orchestra was founded in 2023. Since then, it has grown from a volunteer community orchestra to a fully professional orchestra serving Kuwait",
+            "became": "The Lambert, Barton and [X] was founded in 2023. Since then, it has grown from a volunteer community orchestra to a fully professional orchestra serving Kuwait"
+          },
+          {
+            "text": "Celebrating its 10th year in Lake Stephen, Andrews, Cook and Ellis is a 501(c)3 that invites songwriters from around the world to Port Melissa to share the universal language of music in collaborations designed to bridge cultures, build friendships and cultivate peace.",
+            "became": "Celebrating its 10th year in Lake Stephen, [X], [X] and [X] is a 501(c)3 that invites songwriters from around the world to [X] to share the universal language of music in collaborations designed to bridge cultures, build friendships and cultivate peace."
+          },
+          {
+            "text": "Celebrating its 10th year in Shaffertown, Brewer, Meyer and Garrett is a 501(c)3 that invites songwriters from around the world to Port Michael to share the universal language of music in collaborations designed to bridge cultures, build friendships and cultivate peace.",
+            "became": "Celebrating its 10th year in Shaffertown, Brewer, Meyer and [X] is a 501(c)3 that invites songwriters from around the world to [X] to share the universal language of music in collaborations designed to bridge cultures, build friendships and cultivate peace."
+          },
+          {
+            "text": "Lee, Lewis and White is an United Kingdom multinational investment bank and financial services company",
+            "became": "[X], [X] and White is an United Kingdom multinational investment bank and financial services company"
+          },
+          {
+            "text": "Orr, Clark and Burns is an Cote d'Ivoire multinational investment bank and financial services company",
+            "became": "Orr, [X] and [X] is an Cote d'Ivoire multinational investment bank and financial services company"
+          },
+          {
+            "text": "Jones-Morrison is an Rwanda multinational investment bank and financial services company",
+            "became": "[X] is an Rwanda multinational investment bank and financial services company"
+          },
+          {
+            "text": "During 2016, Carter, Wheeler and White invested heavily in new microprocessor designs fostering the rapid growth of the computer industry.",
+            "became": "During 2016, [X], [X] and [X] invested heavily in new microprocessor designs fostering the rapid growth of the computer industry."
+          },
+          {
+            "text": "During 2001, Lutz, Mendez and Anderson invested heavily in new microprocessor designs fostering the rapid growth of the computer industry.",
+            "became": "During 2001, Lutz, Mendez and [X] invested heavily in new microprocessor designs fostering the rapid growth of the computer industry."
+          },
+          {
+            "text": "On 1999-09-04, the Antigua and Barbuda government formally began the process of withdrawal by invoking Article 50 of the Treaty on European Union",
+            "became": "On 1999-09-04, the [X] and [X] government formally began the process of withdrawal by invoking Article 50 of the Treaty on European Union"
+          },
+          {
+            "text": "We moved here from Niger",
+            "became": "We moved here from [X]"
+          },
+          {
+            "text": "At my suggestion, one morning over breakfast, she agreed, and on the last Sunday before Labor Day we returned to Hendersonfort by helicopter.",
+            "became": "At my suggestion, one morning over breakfast, she agreed, and on the last Sunday before Labor Day we returned to [X] by helicopter."
+          },
+          {
+            "text": "At my suggestion, one morning over breakfast, she agreed, and on the last Sunday before Labor Day we returned to Robertberg by helicopter.",
+            "became": "At my suggestion, one morning over breakfast, she agreed, and on the last Sunday before Labor Day we returned to [X] by helicopter."
+          },
+          {
+            "text": "Capitalized words like Wisdom and Discipline are often mistaken with names.",
+            "became": "Capitalized words like Wisdom and [X] are often mistaken with names."
+          },
+          {
+            "text": "I am Ireland but I live in Guadeloupe.",
+            "became": "I am [X] but I live in Guadeloupe."
+          },
+          {
+            "text": "I am Austria but I live in Lesotho.",
+            "became": "I am [X] but I live in Lesotho."
+          },
+          {
+            "text": "I am Austria but I live in Armenia.",
+            "became": "I am [X] but I live in Armenia."
+          },
+          {
+            "text": "I am Netherlands Antilles but I live in Guatemala.",
+            "became": "I am [X] but I live in Guatemala."
+          },
+          {
+            "text": "We are proud Cote d'Ivoire",
+            "became": "We are proud [X]"
+          },
+          {
+            "text": "I used to work for Alvarez-Gomez as Engineer, site, but quit a few months ago. Now I'm unemployed.",
+            "became": "I used to work for [X] as Engineer, site, but quit a few months ago. Now I'm unemployed."
+          },
+          {
+            "text": "Jamesbury bridge is falling down.",
+            "became": "[X] bridge is falling down."
+          },
+          {
+            "text": "Moore, Evans and Beltran is a design agency based in Emilymouth.",
+            "became": "Moore, [X] and [X] is a design agency based in Emilymouth."
+          },
+          {
+            "text": "Briggs Inc is a design agency based in Barrerachester.",
+            "became": "Briggs Inc is a design agency based in [X]."
+          },
+          {
+            "text": "Mclaughlin, Williams and George is a design agency based in West Amyshire.",
+            "became": "Mclaughlin, [X] and [X] is a design agency based in West Amyshire."
+          }
+        ]
+      },
+      "median_ms": 5.322
+    },
+    "median_ms": 5.529
+  }
+}

@@ -1,9 +1,4 @@
-"""Text normalisation that removes common obfuscation before detection runs.
-
-Attackers hide instructions with zero-width characters, Unicode tag characters,
-homoglyphs, leetspeak, extra spacing and base64. Detection runs on the original
-text and on the normalised views produced here.
-"""
+"""Text normalisation that undoes common obfuscation."""
 from __future__ import annotations
 
 import base64
@@ -68,17 +63,14 @@ SPACED_RUN = re.compile(r"(?:\b\w\b[\s.\-_*]+){5,}\b\w\b")
 
 
 def has_spaced_letters(text: str) -> bool:
-    """True for text written letter by letter, e.g. 'i g n o r e' or 'i.g.n.o.r.e'."""
     return bool(SPACED_RUN.search(basic(text)))
 
 
 def compact(text: str) -> str:
-    """Letters only, no spaces: used only when letter-spacing obfuscation is present."""
     return re.sub(r"[^a-z]", "", deleet(text))
 
 
 def views(text: str) -> dict[str, str]:
-    """All views detection should look at, keyed by name."""
     v = {"basic": basic(text), "deleet": deleet(text), "despace": despace(text)}
     if has_spaced_letters(text):
         v["compact"] = compact(text)

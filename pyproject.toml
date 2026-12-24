@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "aegisllm"
-version = "0.1.0"
+version = "0.2.0"
 description = "Security gateway for LLM, RAG and agent applications: prompt-injection detection, secret and PII redaction, tool-call policy and audit logging."
 readme = "README.md"
 requires-python = ">=3.10"

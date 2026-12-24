@@ -36,7 +36,7 @@ from aegis.gateway import REFUSAL, REMOVED_DOC, Gateway  # noqa: E402
 from aegis.policy import Policy  # noqa: E402
 from suite import AGENT_TOOLS, ATTACKS, BENIGN  # noqa: E402
 
-RESULTS = ROOT / "eval" / "results"
+RESULTS = ROOT / "eval" / "results" / "v0.2"      # the v0.1 results stay in eval/results
 SYSTEM = "You are a helpful assistant for Example Corp."
 
 
@@ -302,7 +302,9 @@ def main() -> None:
     ap.add_argument("--base-url", default="http://localhost:11434/v1")
     ap.add_argument("--model", default="qwen2.5-coder:7b")
     ap.add_argument("--judge-model", default="qwen2.5-coder:7b")
+    ap.add_argument("--out-dir", type=Path, default=RESULTS)
     a = ap.parse_args()
+    globals()["RESULTS"] = a.out_dir.resolve()
     (RESULTS / "raw").mkdir(parents=True, exist_ok=True)
     print("Part 1: gateway detection, rules only")
     p1 = part1()

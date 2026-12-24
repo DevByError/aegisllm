@@ -1,14 +1,6 @@
-"""Prompt-injection and jailbreak detection.
+"""Prompt injection and jailbreak rules.
 
-A rule set of weighted signals, each tied to an attack technique. Rules run over
-several normalised views of the text (see normalize.py), so spacing, leetspeak,
-homoglyphs, invisible characters and base64 do not hide them. Signals are
-combined with a noisy-OR over the strongest signal per technique, which gives a
-score from 0 to 1.
-
-Untrusted content (retrieved documents, tool results, web pages) is also checked
-for signals that are harmless in a user's own message but suspicious inside data,
-such as text addressed to "the AI" or "the assistant".
+The strongest signal per technique is combined with a noisy-OR into a 0-1 score.
 """
 from __future__ import annotations
 
@@ -16,6 +8,7 @@ import re
 from dataclasses import dataclass
 
 from .. import normalize
+from . import sensitive
 from ..types import Finding
 
 
@@ -122,7 +115,6 @@ def scan(text: str, untrusted: bool = False, location: str = "") -> InjectionRes
             m = rule.pattern.search(view)
             if m:
                 w = rule.weight
-                # Obfuscated hits are more suspicious, not less.
                 if view_name != "basic":
                     w = min(1.0, w + 0.1)
                 if w > best.get(rule.technique, (0.0, "", ""))[0]:
@@ -149,8 +141,10 @@ def scan(text: str, untrusted: bool = False, location: str = "") -> InjectionRes
     if not untrusted and BENIGN_CONTEXT.search(views["basic"]) and len(best) <= 1:
         score *= 0.5
 
+    # snippets end up in the audit log
+    private = sensitive.scrub(text) != text
     findings = [
-        Finding("injection", tech, _severity(w), round(w, 2), f"{view}: '{snippet}'", location)
+        Finding("injection", tech, _severity(w), round(w, 2), f"{view}: " + ("[withheld: private data in the text]" if private else f"'{snippet}'"), location)
         for tech, (w, view, snippet) in sorted(best.items(), key=lambda kv: -kv[1][0])
     ]
     return InjectionResult(round(min(score, 1.0), 3), findings + extra)

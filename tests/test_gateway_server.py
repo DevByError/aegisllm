@@ -100,8 +100,9 @@ def test_server_tool_policy_and_approval_flow(tmp_path):
     assert pending[0]["tool"] == "send_email"
     aid = pending[0]["approval_id"]
     assert c.get(f"/aegis/approvals/{aid}").json()["status"] == "pending"
-    assert c.post(f"/aegis/approvals/{aid}", json={"approve": True}).json()["status"] == "approved"
-    assert c.get("/aegis/dashboard").status_code == 200
+    admin = {"Authorization": f"Bearer {app.state.admin_key}"}
+    assert c.post(f"/aegis/approvals/{aid}", json={"approve": True}, headers=admin).json()["status"] == "approved"
+    assert c.get("/aegis/dashboard", headers=admin).status_code == 200
 
 
 def test_server_canary_leak_blocked(tmp_path):

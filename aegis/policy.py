@@ -7,6 +7,8 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, Field
 
+from .detectors.sensitive import DEFAULT_PII
+
 Action = Literal["allow", "redact", "block", "review", "deny"]
 
 
@@ -38,7 +40,7 @@ class RedactionPolicy(BaseModel):
 
 
 class PiiPolicy(RedactionPolicy):
-    types: list[str] = Field(default_factory=lambda: ["email", "phone", "credit_card", "iban", "ipv4", "my_nric"])
+    types: list[str] = Field(default_factory=lambda: list(DEFAULT_PII))
 
 
 class OutputPolicy(BaseModel):
@@ -56,6 +58,8 @@ class ArgRule(BaseModel):
     deny_patterns: list[str] = Field(default_factory=list)
     minimum: float | None = None
     maximum: float | None = None
+    # data types this argument may carry, e.g. [email]
+    allow_data: list[str] = Field(default_factory=list)
 
 
 class ToolRule(BaseModel):
@@ -76,6 +80,8 @@ class RateLimitPolicy(BaseModel):
     burst: int = 20
     max_request_chars: int = 50000
     max_tokens_cap: int = 2048
+    # callers can fake x-aegis-client, so it is ignored by default
+    trust_client_header: bool = False
 
 
 class AuditPolicy(BaseModel):

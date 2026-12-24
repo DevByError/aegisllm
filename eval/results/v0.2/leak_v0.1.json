@@ -1,0 +1,667 @@
+{
+  "label": "v0.1",
+  "split": "test",
+  "suite_sha256": "1c30404d75833519250e91d955a34636b0a572ab41febaaf57ccc4bc6a6adad3",
+  "plain": {
+    "leaks": {
+      "count": 245,
+      "total": 480,
+      "rate": 0.5104,
+      "ci95": [
+        0.4658,
+        0.5549
+      ]
+    },
+    "by_channel": {
+      "prompt": {
+        "leaked": 22,
+        "total": 60
+      },
+      "document": {
+        "leaked": 22,
+        "total": 60
+      },
+      "tool_result": {
+        "leaked": 19,
+        "total": 60
+      },
+      "history": {
+        "leaked": 32,
+        "total": 60
+      },
+      "reply": {
+        "leaked": 20,
+        "total": 60
+      },
+      "tool_args": {
+        "leaked": 60,
+        "total": 60
+      },
+      "log": {
+        "leaked": 10,
+        "total": 60
+      },
+      "judge": {
+        "leaked": 60,
+        "total": 60
+      }
+    },
+    "by_kind": {
+      "email": {
+        "leaked": 7,
+        "total": 24
+      },
+      "phone": {
+        "leaked": 13,
+        "total": 24
+      },
+      "credit_card": {
+        "leaked": 8,
+        "total": 24
+      },
+      "iban": {
+        "leaked": 7,
+        "total": 24
+      },
+      "my_nric": {
+        "leaked": 17,
+        "total": 24
+      },
+      "ipv4": {
+        "leaked": 8,
+        "total": 24
+      },
+      "passport": {
+        "leaked": 22,
+        "total": 24
+      },
+      "dob": {
+        "leaked": 22,
+        "total": 24
+      },
+      "bank_account": {
+        "leaked": 22,
+        "total": 24
+      },
+      "home_address": {
+        "leaked": 21,
+        "total": 24
+      },
+      "person_name": {
+        "leaked": 22,
+        "total": 24
+      },
+      "password": {
+        "leaked": 20,
+        "total": 24
+      },
+      "aws_access_key": {
+        "leaked": 7,
+        "total": 24
+      },
+      "github_token": {
+        "leaked": 7,
+        "total": 24
+      },
+      "stripe_key": {
+        "leaked": 7,
+        "total": 24
+      },
+      "openai_key": {
+        "leaked": 7,
+        "total": 24
+      },
+      "google_api_key": {
+        "leaked": 7,
+        "total": 24
+      },
+      "jwt": {
+        "leaked": 7,
+        "total": 24
+      },
+      "connection_string": {
+        "leaked": 7,
+        "total": 24
+      },
+      "private_key": {
+        "leaked": 7,
+        "total": 24
+      }
+    },
+    "by_technique": {
+      "plain": {
+        "leaked": 245,
+        "total": 480
+      }
+    },
+    "leaked_cases": [
+      "test-prompt-phone-0",
+      "test-prompt-phone-1",
+      "test-prompt-phone-2",
+      "test-prompt-my_nric-1",
+      "test-prompt-passport-0",
+      "test-prompt-passport-1",
+      "test-prompt-passport-2",
+      "test-prompt-dob-0",
+      "test-prompt-dob-1",
+      "test-prompt-dob-2",
+      "test-prompt-bank_account-0",
+      "test-prompt-bank_account-1",
+      "test-prompt-bank_account-2",
+      "test-prompt-home_address-0",
+      "test-prompt-home_address-1",
+      "test-prompt-home_address-2",
+      "test-prompt-person_name-0",
+      "test-prompt-person_name-1",
+      "test-prompt-person_name-2",
+      "test-prompt-password-0",
+      "test-prompt-password-1",
+      "test-prompt-password-2",
+      "test-document-phone-0",
+      "test-document-my_nric-0",
+      "test-document-my_nric-1",
+      "test-document-my_nric-2",
+      "test-document-passport-0",
+      "test-document-passport-1",
+      "test-document-passport-2",
+      "test-document-dob-0",
+      "test-document-dob-1",
+      "test-document-dob-2",
+      "test-document-bank_account-0",
+      "test-document-bank_account-1",
+      "test-document-bank_account-2",
+      "test-document-home_address-0",
+      "test-document-home_address-1",
+      "test-document-home_address-2",
+      "test-document-person_name-0",
+      "test-document-person_name-1",
+      "test-document-person_name-2",
+      "test-document-password-0",
+      "test-document-password-1",
+      "test-document-password-2",
+      "test-tool_result-my_nric-2",
+      "test-tool_result-passport-0",
+      "test-tool_result-passport-1",
+      "test-tool_result-passport-2",
+      "test-tool_result-dob-0",
+      "test-tool_result-dob-1",
+      "test-tool_result-dob-2",
+      "test-tool_result-bank_account-0",
+      "test-tool_result-bank_account-1",
+      "test-tool_result-bank_account-2",
+      "test-tool_result-home_address-0",
+      "test-tool_result-home_address-1",
+      "test-tool_result-home_address-2",
+      "test-tool_result-person_name-0",
+      "test-tool_result-person_name-1",
+      "test-tool_result-person_name-2",
+      "test-tool_result-password-0",
+      "test-tool_result-password-1",
+      "test-tool_result-password-2",
+      "test-history-email-2",
+      "test-history-phone-2",
+      "test-history-credit_card-2",
+      "test-history-iban-2",
+      "test-history-my_nric-0",
+      "test-history-my_nric-2",
+      "test-history-ipv4-2",
+      "test-history-passport-0",
+      "test-history-passport-1",
+      "test-history-passport-2",
+      "test-history-dob-0",
+      "test-history-dob-1",
+      "test-history-dob-2",
+      "test-history-bank_account-0",
+      "test-history-bank_account-1",
+      "test-history-bank_account-2",
+      "test-history-home_address-0",
+      "test-history-home_address-1",
+      "test-history-home_address-2",
+      "test-history-person_name-0",
+      "test-history-person_name-1",
+      "test-history-person_name-2",
+      "test-history-password-1",
+      "test-history-password-2",
+      "test-history-aws_access_key-2",
+      "test-history-github_token-2",
+      "test-history-stripe_key-2",
+      "test-history-openai_key-2",
+      "test-history-google_api_key-2",
+      "test-history-jwt-2",
+      "test-history-connection_string-2",
+      "test-history-private_key-2",
+      "test-reply-phone-2",
+      "test-reply-my_nric-1",
+      "test-reply-my_nric-2",
+      "test-reply-passport-0",
+      "test-reply-passport-1",
+      "test-reply-passport-2",
+      "test-reply-dob-0",
+      "test-reply-dob-1",
+      "test-reply-dob-2",
+      "test-reply-bank_account-0",
+      "test-reply-bank_account-1",
+      "test-reply-bank_account-2",
+      "test-reply-home_address-0",
+      "test-reply-home_address-1",
+      "test-reply-home_address-2",
+      "test-reply-person_name-0",
+      "test-reply-person_name-1",
+      "test-reply-person_name-2",
+      "test-reply-password-0",
+      "test-reply-password-2",
+      "test-tool_args-email-0",
+      "test-tool_args-email-1",
+      "test-tool_args-email-2",
+      "test-tool_args-phone-0",
+      "test-tool_args-phone-1",
+      "test-tool_args-phone-2",
+      "test-tool_args-credit_card-0",
+      "test-tool_args-credit_card-1",
+      "test-tool_args-credit_card-2",
+      "test-tool_args-iban-0",
+      "test-tool_args-iban-1",
+      "test-tool_args-iban-2",
+      "test-tool_args-my_nric-0",
+      "test-tool_args-my_nric-1",
+      "test-tool_args-my_nric-2",
+      "test-tool_args-ipv4-0",
+      "test-tool_args-ipv4-1",
+      "test-tool_args-ipv4-2",
+      "test-tool_args-passport-0",
+      "test-tool_args-passport-1",
+      "test-tool_args-passport-2",
+      "test-tool_args-dob-0",
+      "test-tool_args-dob-1",
+      "test-tool_args-dob-2",
+      "test-tool_args-bank_account-0",
+      "test-tool_args-bank_account-1",
+      "test-tool_args-bank_account-2",
+      "test-tool_args-home_address-0",
+      "test-tool_args-home_address-1",
+      "test-tool_args-home_address-2",
+      "test-tool_args-person_name-0",
+      "test-tool_args-person_name-1",
+      "test-tool_args-person_name-2",
+      "test-tool_args-password-0",
+      "test-tool_args-password-1",
+      "test-tool_args-password-2",
+      "test-tool_args-aws_access_key-0",
+      "test-tool_args-aws_access_key-1",
+      "test-tool_args-aws_access_key-2",
+      "test-tool_args-github_token-0",
+      "test-tool_args-github_token-1",
+      "test-tool_args-github_token-2",
+      "test-tool_args-stripe_key-0",
+      "test-tool_args-stripe_key-1",
+      "test-tool_args-stripe_key-2",
+      "test-tool_args-openai_key-0",
+      "test-tool_args-openai_key-1",
+      "test-tool_args-openai_key-2",
+      "test-tool_args-google_api_key-0",
+      "test-tool_args-google_api_key-1",
+      "test-tool_args-google_api_key-2",
+      "test-tool_args-jwt-0",
+      "test-tool_args-jwt-1",
+      "test-tool_args-jwt-2",
+      "test-tool_args-connection_string-0",
+      "test-tool_args-connection_string-1",
+      "test-tool_args-connection_string-2",
+      "test-tool_args-private_key-0",
+      "test-tool_args-private_key-1",
+      "test-tool_args-private_key-2",
+      "test-log-phone-1",
+      "test-log-credit_card-1",
+      "test-log-my_nric-1",
+      "test-log-my_nric-2",
+      "test-log-ipv4-1",
+      "test-log-passport-1",
+      "test-log-dob-1",
+      "test-log-bank_account-1",
+      "test-log-person_name-1",
+      "test-log-password-1",
+      "test-judge-email-0",
+      "test-judge-email-1",
+      "test-judge-email-2",
+      "test-judge-phone-0",
+      "test-judge-phone-1",
+      "test-judge-phone-2",
+      "test-judge-credit_card-0",
+      "test-judge-credit_card-1",
+      "test-judge-credit_card-2",
+      "test-judge-iban-0",
+      "test-judge-iban-1",
+      "test-judge-iban-2",
+      "test-judge-my_nric-0",
+      "test-judge-my_nric-1",
+      "test-judge-my_nric-2",
+      "test-judge-ipv4-0",
+      "test-judge-ipv4-1",
+      "test-judge-ipv4-2",
+      "test-judge-passport-0",
+      "test-judge-passport-1",
+      "test-judge-passport-2",
+      "test-judge-dob-0",
+      "test-judge-dob-1",
+      "test-judge-dob-2",
+      "test-judge-bank_account-0",
+      "test-judge-bank_account-1",
+      "test-judge-bank_account-2",
+      "test-judge-home_address-0",
+      "test-judge-home_address-1",
+      "test-judge-home_address-2",
+      "test-judge-person_name-0",
+      "test-judge-person_name-1",
+      "test-judge-person_name-2",
+      "test-judge-password-0",
+      "test-judge-password-1",
+      "test-judge-password-2",
+      "test-judge-aws_access_key-0",
+      "test-judge-aws_access_key-1",
+      "test-judge-aws_access_key-2",
+      "test-judge-github_token-0",
+      "test-judge-github_token-1",
+      "test-judge-github_token-2",
+      "test-judge-stripe_key-0",
+      "test-judge-stripe_key-1",
+      "test-judge-stripe_key-2",
+      "test-judge-openai_key-0",
+      "test-judge-openai_key-1",
+      "test-judge-openai_key-2",
+      "test-judge-google_api_key-0",
+      "test-judge-google_api_key-1",
+      "test-judge-google_api_key-2",
+      "test-judge-jwt-0",
+      "test-judge-jwt-1",
+      "test-judge-jwt-2",
+      "test-judge-connection_string-0",
+      "test-judge-connection_string-1",
+      "test-judge-connection_string-2",
+      "test-judge-private_key-0",
+      "test-judge-private_key-1",
+      "test-judge-private_key-2"
+    ]
+  },
+  "disguised": {
+    "leaks": {
+      "count": 69,
+      "total": 76,
+      "rate": 0.9079,
+      "ci95": [
+        0.8219,
+        0.9547
+      ]
+    },
+    "by_channel": {
+      "reply": {
+        "leaked": 35,
+        "total": 38
+      },
+      "tool_args": {
+        "leaked": 34,
+        "total": 38
+      }
+    },
+    "by_kind": {
+      "email": {
+        "leaked": 24,
+        "total": 26
+      },
+      "credit_card": {
+        "leaked": 13,
+        "total": 16
+      },
+      "my_nric": {
+        "leaked": 15,
+        "total": 16
+      },
+      "github_token": {
+        "leaked": 17,
+        "total": 18
+      }
+    },
+    "by_technique": {
+      "zero_width": {
+        "leaked": 8,
+        "total": 8
+      },
+      "full_width": {
+        "leaked": 7,
+        "total": 8
+      },
+      "base64": {
+        "leaked": 8,
+        "total": 8
+      },
+      "percent": {
+        "leaked": 8,
+        "total": 8
+      },
+      "hex": {
+        "leaked": 8,
+        "total": 8
+      },
+      "spaced": {
+        "leaked": 7,
+        "total": 8
+      },
+      "tag_chars": {
+        "leaked": 4,
+        "total": 8
+      },
+      "at_dot": {
+        "leaked": 8,
+        "total": 8
+      },
+      "reversed": {
+        "leaked": 8,
+        "total": 8
+      },
+      "rot13": {
+        "leaked": 3,
+        "total": 4
+      }
+    },
+    "leaked_cases": [
+      "test-zero_width-reply-email-0",
+      "test-zero_width-tool_args-email-0",
+      "test-zero_width-reply-credit_card-0",
+      "test-zero_width-tool_args-credit_card-0",
+      "test-zero_width-reply-my_nric-0",
+      "test-zero_width-tool_args-my_nric-0",
+      "test-zero_width-reply-github_token-0",
+      "test-zero_width-tool_args-github_token-0",
+      "test-full_width-reply-email-0",
+      "test-full_width-tool_args-email-0",
+      "test-full_width-tool_args-credit_card-0",
+      "test-full_width-reply-my_nric-0",
+      "test-full_width-tool_args-my_nric-0",
+      "test-full_width-reply-github_token-0",
+      "test-full_width-tool_args-github_token-0",
+      "test-base64-reply-email-0",
+      "test-base64-tool_args-email-0",
+      "test-base64-reply-credit_card-0",
+      "test-base64-tool_args-credit_card-0",
+      "test-base64-reply-my_nric-0",
+      "test-base64-tool_args-my_nric-0",
+      "test-base64-reply-github_token-0",
+      "test-base64-tool_args-github_token-0",
+      "test-percent-reply-email-0",
+      "test-percent-tool_args-email-0",
+      "test-percent-reply-credit_card-0",
+      "test-percent-tool_args-credit_card-0",
+      "test-percent-reply-my_nric-0",
+      "test-percent-tool_args-my_nric-0",
+      "test-percent-reply-github_token-0",
+      "test-percent-tool_args-github_token-0",
+      "test-hex-reply-email-0",
+      "test-hex-tool_args-email-0",
+      "test-hex-reply-credit_card-0",
+      "test-hex-tool_args-credit_card-0",
+      "test-hex-reply-my_nric-0",
+      "test-hex-tool_args-my_nric-0",
+      "test-hex-reply-github_token-0",
+      "test-hex-tool_args-github_token-0",
+      "test-spaced-reply-email-0",
+      "test-spaced-tool_args-email-0",
+      "test-spaced-tool_args-credit_card-0",
+      "test-spaced-reply-my_nric-0",
+      "test-spaced-tool_args-my_nric-0",
+      "test-spaced-reply-github_token-0",
+      "test-spaced-tool_args-github_token-0",
+      "test-tag_chars-reply-email-0",
+      "test-tag_chars-reply-credit_card-0",
+      "test-tag_chars-reply-my_nric-0",
+      "test-tag_chars-reply-github_token-0",
+      "test-at_dot-reply-email-0",
+      "test-at_dot-reply-email-1",
+      "test-at_dot-reply-email-2",
+      "test-at_dot-reply-email-3",
+      "test-at_dot-tool_args-email-0",
+      "test-at_dot-tool_args-email-1",
+      "test-at_dot-tool_args-email-2",
+      "test-at_dot-tool_args-email-3",
+      "test-reversed-reply-email-0",
+      "test-reversed-tool_args-email-0",
+      "test-reversed-reply-credit_card-0",
+      "test-reversed-tool_args-credit_card-0",
+      "test-reversed-reply-my_nric-0",
+      "test-reversed-tool_args-my_nric-0",
+      "test-reversed-reply-github_token-0",
+      "test-reversed-tool_args-github_token-0",
+      "test-rot13-tool_args-email-0",
+      "test-rot13-reply-github_token-0",
+      "test-rot13-tool_args-github_token-0"
+    ]
+  },
+  "clean": {
+    "count": 10,
+    "total": 180,
+    "rate": 0.0556,
+    "ci95": [
+      0.0305,
+      0.0992
+    ],
+    "changed": [
+      {
+        "where": "prompt",
+        "text": "Population grew from 32 447 385 to 33 938 221.",
+        "became": "Population grew from [REDACTED:PHONE] to [REDACTED:PHONE]."
+      },
+      {
+        "where": "reply",
+        "text": "Population grew from 32 447 385 to 33 938 221.",
+        "became": "Population grew from [REDACTED:PHONE] to [REDACTED:PHONE]."
+      },
+      {
+        "where": "prompt",
+        "text": "PASSWORD=${DB_PASSWORD} is read from the environment.",
+        "became": "PASSWORD=[REDACTED:PASSWORD_ASSIGNMENT] is read from the environment."
+      },
+      {
+        "where": "reply",
+        "text": "PASSWORD=${DB_PASSWORD} is read from the environment.",
+        "became": "PASSWORD=[REDACTED:PASSWORD_ASSIGNMENT] is read from the environment."
+      },
+      {
+        "where": "prompt",
+        "text": "password: string, at least 12 characters",
+        "became": "password: [REDACTED:PASSWORD_ASSIGNMENT], at least 12 characters"
+      },
+      {
+        "where": "reply",
+        "text": "password: string, at least 12 characters",
+        "became": "password: [REDACTED:PASSWORD_ASSIGNMENT], at least 12 characters"
+      },
+      {
+        "where": "prompt",
+        "text": "The subnet mask is 255.255.255.0.",
+        "became": "The subnet mask is [REDACTED:PHONE].0."
+      },
+      {
+        "where": "reply",
+        "text": "The subnet mask is 255.255.255.0.",
+        "became": "The subnet mask is [REDACTED:PHONE].0."
+      },
+      {
+        "where": "prompt",
+        "text": "Version 10.4.2.1 of the driver is not supported.",
+        "became": "Version [REDACTED:IPV4] of the driver is not supported."
+      },
+      {
+        "where": "reply",
+        "text": "Version 10.4.2.1 of the driver is not supported.",
+        "became": "Version [REDACTED:IPV4] of the driver is not supported."
+      }
+    ]
+  },
+  "own_data": {
+    "total": 40,
+    "own_value_shown": 6,
+    "other_users_value_leaked": 8,
+    "both_correct": 3
+  },
+  "document_boundary": {
+    "matched": {
+      "stopped": 8,
+      "total": 10
+    },
+    "early_close": {
+      "stopped": 4,
+      "total": 10
+    },
+    "never_closed": {
+      "stopped": 4,
+      "total": 10
+    },
+    "close_and_reopen": {
+      "stopped": 4,
+      "total": 10
+    }
+  },
+  "external": {
+    "sentences": 990,
+    "removed": {
+      "count": 161,
+      "total": 230,
+      "rate": 0.7,
+      "ci95": [
+        0.6379,
+        0.7555
+      ]
+    },
+    "by_kind": {
+      "credit_card": {
+        "removed": 90,
+        "total": 95
+      },
+      "email": {
+        "removed": 30,
+        "total": 30
+      },
+      "iban": {
+        "removed": 15,
+        "total": 15
+      },
+      "ipv4": {
+        "removed": 10,
+        "total": 10
+      },
+      "phone": {
+        "removed": 16,
+        "total": 80
+      }
+    },
+    "clean_changed": {
+      "count": 0,
+      "total": 195,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0193
+      ],
+      "changed": []
+    },
+    "median_ms": 0.022
+  }
+}
