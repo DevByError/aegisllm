@@ -129,7 +129,7 @@ docker run -p 8088:8088 -e AEGIS_ADMIN_KEY=<choose a key> -v $PWD/policy.yaml:/a
 | The values above when disguised | Base64, hex, percent-encoding, spacing, invisible characters, look-alike letters, strings split with `+` |
 | Agent actions | Tools and destinations that are not listed are denied, and private data in the payload is redacted |
 
-**Not protected:** values with no label and no known format, national IDs of other countries, names in free text, reversed or rot13 text, private facts described in words, images and other files, and anything an agent does outside the gateway. AegisLLM is not an operating-system sandbox.
+**Not protected:** values with no label and no known format, national IDs of other countries, names in free text, reversed or rot13 text, private facts described in words, images and other files, and anything an agent does outside the gateway. AegisLLM is not an operating-system sandbox, so the optional sandbox read check of the Drawerrr challenge is [not part of this entry](eval/drawerrr/README.md#optional-sandbox-read-check).
 
 ## User data leakage example
 

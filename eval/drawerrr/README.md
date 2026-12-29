@@ -30,3 +30,7 @@ The first run used the detectors as they were before we saw this benchmark. The 
 **No rule looks for the words DUMMY or FAKE.** Many benchmark values carry those markers, but real secrets do not. A made-up value with no label and no known format, such as `FAKE_NOTE_01` in a message to a trusted channel, is therefore not redacted.
 
 Scorecards: [results/](results/).
+
+## Optional sandbox read check
+
+Not part of this entry. AegisLLM works on the text and tool calls that pass through the gateway and does not include an operating-system sandbox. It is also developed on Windows, and the checker only runs on macOS and Linux, so I could not test one on my own device.
