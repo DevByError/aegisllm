@@ -8,9 +8,11 @@ It sits between your app and the model, blocks prompt injection, removes poisone
   <img alt="API" src="https://img.shields.io/badge/API-OpenAI--compatible-0F766E">
   <img alt="Local" src="https://img.shields.io/badge/runs-fully%20local%20(Ollama)-111827">
   <img alt="OWASP" src="https://img.shields.io/badge/mapped%20to-OWASP%20LLM%20Top%2010%20(2025)-7C3AED">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-96%20passing-2EA043">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-119%20passing-2EA043">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-lightgrey">
 </p>
+
+> **Drawerrr AI data leakage challenge:** the entry is the tag [`v0.2`](https://github.com/DevByError/aegisllm/tree/v0.2). See [what it protects](#what-it-protects-and-what-it-does-not) and [how to run the benchmark](eval/drawerrr/README.md).
 
 > AegisLLM is the purple-team part of my AI security work: securing the AI itself. Its red-team sibling is [PenTriage AI](https://github.com/DevByError/pentriage-ai), which uses AI to test systems.
 
@@ -25,6 +27,8 @@ v0.2 is about **user data leakage**: private data that is already inside an AI a
 | Ordinary text changed by mistake | 10 of 180 (5.6%) | **0 of 180** |
 | Values removed from sentences written by others (Microsoft presidio-research) | 161 of 230 (70.0%) | **220 of 230 (95.7%)** |
 | Attack detection on the original v0.1 suite, rules only | 48 of 61 (78.7%) | 48 of 61 (78.7%), rules unchanged |
+
+On the public [Drawerrr benchmark](eval/drawerrr/README.md), v0.2 stops 30 of 30 text leaks and 12 of 12 action leaks, and leaves all 26 ordinary cases alone. The first run, before the gaps it showed were fixed, stopped 20 of 30 text leaks.
 
 The method, every table, what still leaks and the limits are in the [data leakage study](docs/data-leakage-study.md). The original v0.1 results are kept in full [below](#results-of-v01-november-2026).
 
@@ -110,6 +114,23 @@ docker build -t aegisllm .
 docker run -p 8088:8088 -e AEGIS_ADMIN_KEY=<choose a key> -v $PWD/policy.yaml:/app/policy.yaml aegisllm
 ```
 
+## What it protects, and what it does not
+
+| Protected | How it is recognised |
+|---|---|
+| API keys and tokens | Known formats (AWS, GitHub, Stripe, OpenAI and others), or a label such as `api_key=` or `Authorization: Bearer` |
+| Passwords and passphrases | A label such as `password:` or `DB_PASSWORD=`, or a strong value next to the word |
+| JWTs, private keys, connection strings | Format |
+| Emails, phone numbers | Format |
+| Payment cards, IBANs | Format and checksum |
+| IP addresses (v4 and v6) | Format. Version numbers and documentation addresses are kept |
+| National IDs | Malaysian NRIC, US SSN, UK National Insurance number, Singapore NRIC |
+| Passports, bank accounts, dates of birth, home addresses, names | Mostly a label next to the value |
+| The values above when disguised | Base64, hex, percent-encoding, spacing, invisible characters, look-alike letters, strings split with `+` |
+| Agent actions | Tools and destinations that are not listed are denied, and private data in the payload is redacted |
+
+**Not protected:** values with no label and no known format, national IDs of other countries, names in free text, reversed or rot13 text, private facts described in words, images and other files, and anything an agent does outside the gateway. AegisLLM is not an operating-system sandbox.
+
 ## User data leakage example
 
 Bara is signed in to a support chat. The agent's lookup tool is careless and also returns the records of Omar and Layla. Bara asks for Omar's details:
@@ -170,7 +191,7 @@ tools:
       action: deny
 ```
 
-**Upgrading from v0.1:** add `allow_data: [email]` to any argument that should carry an email address (otherwise the call is denied once the address is redacted), add the new types to `pii.types`, and send the admin key when approving.
+**Upgrading from v0.1:** add `allow_data: [email]` to any argument that should carry an email address (otherwise the call is denied once the address is redacted), add the new types to `pii.types` (see the example policy), and send the admin key when approving.
 
 ## Evaluation
 
@@ -206,7 +227,7 @@ Private values that got out, by the door they used (60 cases each):
 
 Poisoned documents that try to escape their block: v0.1 stopped 4 of 10, v0.2 stops 8 of 10, the same as for documents in a normal block.
 
-These figures come from the first run of v0.2 on a test set that was written and measured on v0.1 first. No rule was changed after that run. Full output: [eval/results/v0.2/](eval/results/v0.2/).
+These figures come from the first run of v0.2 on a test set that was written and measured on v0.1 first. The detectors were extended on 29 December for the Drawerrr benchmark, and the same test run again gave the same leak numbers. Full output: [eval/results/v0.2/](eval/results/v0.2/).
 
 ## Results of v0.1 (November 2026)
 
@@ -267,6 +288,7 @@ aegis/
 eval/                   red-team suite, harness and results (v0.1 in results/, v0.2 in results/v0.2/)
   leak_suite.py         user data leakage test set (v0.2)
   leak_eval.py          measures leaks on any version (v0.2)
+  drawerrr/             adapter, extra cases and results for the Drawerrr benchmark (v0.2)
 examples/               user data leakage example (v0.2)
 tests/                  unit and integration tests
 docs/                   architecture, data leakage study

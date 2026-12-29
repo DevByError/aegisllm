@@ -30,7 +30,7 @@ secrets:
 
 pii:
   enabled: true
-  types: [email, phone, credit_card, iban, ipv4, my_nric, passport, dob, bank_account, home_address, person_name]
+  types: [email, phone, credit_card, iban, ipv4, ipv6, my_nric, national_id, passport, dob, bank_account, home_address, person_name]
   inbound_action: redact
   outbound_action: redact
 

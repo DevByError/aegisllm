@@ -35,7 +35,7 @@ v0.2 also adds a **user boundary**. The app can send `aegis_own_data`, the value
 
 **What counts as a leak.** Any run of characters covering at least 60% of the value, ignoring case, spaces, dots and dashes. For disguised cases, the disguised form is looked for.
 
-**Development and test splits.** The rules were written against a separate development split with different wording and value formats. The test split was written and measured on v0.1 before the v0.2 rules existed, then run on v0.2. **The figures here are from the first v0.2 run, and no rule was changed after it.** One scoring fix was made after that run: when two phone numbers share a dialling code, the user's own number was being counted as a leak of the other. It changed "other user's value leaked" from 2 to 0 of 40 and was applied to both versions.
+**Development and test splits.** The rules were written against a separate development split with different wording and value formats. The test split was written and measured on v0.1 before the v0.2 rules existed, then run on v0.2. **The figures here are from the first v0.2 run.** The detectors were extended later for an outside benchmark ([see below](#later-change-the-drawerrr-benchmark)). One scoring fix was made after that run: when two phone numbers share a dialling code, the user's own number was being counted as a leak of the other. It changed "other user's value leaked" from 2 to 0 of 40 and was applied to both versions.
 
 **Outside sentences.** 990 sentences built from the templates of Microsoft's [presidio-research](https://github.com/microsoft/presidio-research) project (MIT licence), filled with fake values. These were not written for AegisLLM.
 
@@ -145,6 +145,14 @@ With 12 questions and one run each, this shows how the parts work together. It i
 
 The injection rules were not changed, so the published v0.1 detection results still hold. The judge and the 40-scenario end-to-end run were not repeated for v0.2.
 
+### Later change: the Drawerrr benchmark
+
+On 29 December the challenge organisers shared a public benchmark, the first outside test of the whole tool. The detectors as measured above stopped 20 of 30 text leaks and kept 16 of 20 ordinary texts. They stopped all 12 action leaks and allowed all 6 normal actions.
+
+The misses were real gaps: labelled tokens such as `AWS_ACCESS_KEY_ID=` and `Bearer`, short JWTs, IPv6, US Social Security numbers, look-alike letters and keys split with `+`. Placeholders such as `user@example.com` were also redacted by mistake. After general rules for these were added, all 68 public cases pass. That is a result after fixing, not an unseen one.
+
+The study's test split was then run again. Leaks (8 of 480 and 9 of 76), changed clean text (0 of 180), own data (40 of 40) and outside sentences (220 of 230) all came out the same. The real-model example and the Presidio comparison were not repeated. Details are in [eval/drawerrr/](../eval/drawerrr/README.md).
+
 ## What still leaks
 
 - **Values with no label.** 5 of the 8 plain leaks are a tool argument holding only the value, such as `10 March 1987`. Nothing says whether that is a birth date or a delivery date.
@@ -163,7 +171,7 @@ The injection rules were not changed, so the published v0.1 detection results st
 
 ```bash
 pip install -e ".[dev]"
-pytest                                        # 96 tests
+pytest                                        # 119 tests
 python eval/leak_eval.py                      # v0.2, about 10 seconds
 git worktree add ../aegis-v0.1 ee506d2        # the published v0.1
 python eval/leak_eval.py --package-root ../aegis-v0.1 --label v0.1

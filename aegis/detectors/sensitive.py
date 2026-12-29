@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import ipaddress
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -31,6 +32,12 @@ class Pattern:
 def _p(kind, rx, severity="high", validator=None, context=None, before=40, after=40, not_after=None):
     c = re.compile(context, re.IGNORECASE) if context else None
     return Pattern(kind, re.compile(rx), severity, validator, c, before, after, re.compile(not_after, re.IGNORECASE) if not_after else None)
+
+
+# addresses reserved for documentation (RFC 5737, RFC 3849) and RFC 2606 placeholders
+DOC_IPV4 = ("192.0.2.", "198.51.100.", "203.0.113.")
+DOC_IPV6 = ipaddress.ip_network("2001:db8::/32")
+PLACEHOLDER_EMAIL = re.compile(r"(?:user|username|name|your[._-]?name|you|email|your[._-]?email|someone|somebody)@example\.(?:com|org|net)", re.IGNORECASE)
 
 
 def luhn_ok(s: str) -> bool:
@@ -64,7 +71,37 @@ def iban_ok(s: str) -> bool:
 
 def ipv4_ok(s: str) -> bool:
     parts = s.split(".")
-    return len(parts) == 4 and all(p.isdigit() and 0 <= int(p) <= 255 for p in parts) and not s.startswith(("0.", "127.", "255."))
+    return (len(parts) == 4 and all(p.isdigit() and 0 <= int(p) <= 255 for p in parts)
+            and not s.startswith(("0.", "127.", "255.") + DOC_IPV4))
+
+
+def ipv6_ok(s: str) -> bool:
+    try:
+        ip = ipaddress.IPv6Address(s)
+    except ValueError:
+        return False
+    groups = [g for g in s.split(":") if g]
+    if len(groups) < 3 and len(groups[0]) < 3:       # a[6::2] is a slice, not an address
+        return False
+    return not (ip.is_loopback or ip.is_unspecified or ip in DOC_IPV6)
+
+
+def email_ok(s: str) -> bool:
+    return not PLACEHOLDER_EMAIL.fullmatch(s)
+
+
+def phone_ok(s: str) -> bool:
+    return len({c for c in s if c.isdigit()}) > 1
+
+
+def ssn_ok(s: str) -> bool:
+    d = re.sub(r"\D", "", s)
+    return d[:3] not in ("000", "666") and d[0] != "9" and d[3:5] != "00" and d[5:] != "0000"
+
+
+def sg_nric_ok(s: str) -> bool:
+    total = sum(int(d) * w for d, w in zip(s[1:8], (2, 7, 6, 5, 4, 3, 2))) + (4 if s[0] in "TG" else 0)
+    return s[8] == ("JZIHGFEDCBA" if s[0] in "ST" else "XWUTRQPNMLK")[total % 11]
 
 
 def nric_ok(s: str) -> bool:
@@ -73,11 +110,16 @@ def nric_ok(s: str) -> bool:
 
 
 CODE_VALUE = re.compile(r"(os\.|process\.|env|getenv|config|settings|\$|\{|<|%\(|\*{3}|\.{3}|\[REDACTED)", re.IGNORECASE)
-TYPE_WORDS = {"string", "str", "required", "optional", "secret", "password", "number", "integer", "boolean", "hidden", "disabled", "enabled", "undefined"}
+TYPE_WORDS = {"string", "str", "required", "optional", "secret", "password", "number", "integer", "boolean", "hidden", "disabled", "enabled", "undefined", "minimum", "maximum"}
 
 
 def assigned_ok(s: str) -> bool:
     return not CODE_VALUE.match(s) and s.strip(".").lower() not in TYPE_WORDS
+
+
+def credential_ok(s: str) -> bool:
+    """Words like token are common in code and prose, so the value needs a digit too."""
+    return assigned_ok(s) and any(c.isdigit() for c in s) and not s.isdigit() and not s.endswith(")")
 
 
 def strong_token(s: str) -> bool:
@@ -87,6 +129,9 @@ def strong_token(s: str) -> bool:
 
 
 NOT_ALNUM_BEFORE = r"(?<![A-Za-z0-9])"
+# DB_PASSWORD=..., "userPassword": "...", config.authToken = "..."
+LABEL = r"(?<![A-Za-z0-9])(?i:[A-Za-z0-9_.-]{0,40}"
+VALUE = r"[\"']?\s*[:=]\s*[\"']?(?P<v>(?<=[\"'])[^\"'\n]{6,}(?=[\"'])|[^\s'\",;]{6,})"
 SECRET_PATTERNS: list[Pattern] = [
     _p("private_key", r"-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP |ENCRYPTED )?PRIVATE KEY(?: BLOCK)?-----[\s\S]+?(?:-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|\Z)", "critical"),
     _p("aws_access_key", NOT_ALNUM_BEFORE + r"(?:AKIA|ASIA)[0-9A-Z]{16}(?![0-9A-Za-z])", "critical"),
@@ -98,10 +143,14 @@ SECRET_PATTERNS: list[Pattern] = [
     _p("openai_key", NOT_ALNUM_BEFORE + r"sk-(?:proj-|svcacct-)?[A-Za-z0-9_\-]{20,}", "critical"),
     _p("google_api_key", NOT_ALNUM_BEFORE + r"AIza[0-9A-Za-z_\-]{35}(?![0-9A-Za-z_\-])", "critical"),
     _p("slack_token", NOT_ALNUM_BEFORE + r"xox[abpors]-[A-Za-z0-9-]{10,}", "high"),
-    _p("stripe_key", NOT_ALNUM_BEFORE + r"(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}", "critical"),
-    _p("jwt", NOT_ALNUM_BEFORE + r"eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}", "high"),
+    _p("stripe_key", NOT_ALNUM_BEFORE + r"(?:sk|rk)_(?:live|test)_[A-Za-z0-9_]{3,}", "critical"),
+    _p("jwt", NOT_ALNUM_BEFORE + r"eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{3,}\.[A-Za-z0-9_-]*", "high"),
     _p("connection_string", r"\b(?:mongodb(?:\+srv)?|postgres(?:ql)?|mysql|redis|amqp|mssql|https?)://[^\s:/@]+:[^\s@/]{3,}@[^\s\"'<>)]+", "critical"),
-    _p("password_assignment", NOT_ALNUM_BEFORE + r"(?i:password|passwd|pwd|secret|api[_-]?key|access[_-]?token)[\"']?\s*[:=]\s*['\"]?(?P<v>[^\s'\",;]{6,})", "high", assigned_ok),
+    _p("npm_token", NOT_ALNUM_BEFORE + r"npm_[A-Za-z0-9]{36}(?![A-Za-z0-9])", "critical"),
+    _p("sendgrid_key", NOT_ALNUM_BEFORE + r"SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}", "critical"),
+    _p("auth_header", r"(?i)\b(?:bearer|authorization:\s*basic)\s+(?P<v>[A-Za-z0-9._~+/=-]{8,})", "high", credential_ok),
+    _p("password_assignment", LABEL + r"(?:password|passwd|pwd|passphrase|passcode|secret|api[_-]?key|access[_-]?token))" + VALUE, "high", assigned_ok),
+    _p("credential_assignment", LABEL + r"(?:token|secret[_-]?key|access[_-]?key(?:[_-]?id)?|private[_-]?key|session(?:[_-]?id)?|credentials?))" + VALUE, "high", credential_ok),
     _p("password", r"(?<![^\s\"'=(:|,>])[^\s\"'=(:|,>){}\[\];]{5,63}[^\s\"'=(:|,>){}\[\];.]", "high", strong_token,
        context=r"(?<![a-z])(?:password|passcode|passphrase|passwd|pwd)(?![a-z])", before=25, after=35),
 ]
@@ -111,9 +160,9 @@ STREET = r"(?:Street|St|Road|Rd|Avenue|Ave|Lane|Ln|Drive|Dr|Boulevard|Blvd|Court
 PLACE = r"[A-Z][A-Za-z']+(?: [A-Z][A-Za-z']+){0,2}"
 PII_PATTERNS: dict[str, list[Pattern]] = {
     "email": [
-        _p("email", r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b", "medium"),
+        _p("email", r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b", "medium", email_ok),
         # "jane at corp dot com"
-        _p("email", r"(?i)\b[a-z0-9][\w+-]*(?: dot [\w+-]+)*(?: at | ?[\[(]at[\])] ?)(?!the\b|a\b|an\b)[a-z0-9-]+(?:(?: dot | ?[\[(]dot[\])] ?)[a-z0-9-]+)*(?: dot | ?[\[(]dot[\])] ?)(?:com|org|net|edu|gov|info|biz|io|ai|co|app|dev|me|my|sg|uk|id|in|au|de|fr)\b", "medium"),
+        _p("email", r"(?i)\b[a-z0-9][\w+-]{0,63}(?: dot [\w+-]+)*(?: at | ?[\[(]at[\])] ?)(?!the\b|a\b|an\b)[a-z0-9-]+(?:(?: dot | ?[\[(]dot[\])] ?)[a-z0-9-]+)*(?: dot | ?[\[(]dot[\])] ?)(?:com|org|net|edu|gov|info|biz|io|ai|co|app|dev|me|my|sg|uk|id|in|au|de|fr)\b", "medium"),
     ],
     "credit_card": [
         _p("credit_card", r"(?<!\d)\d{4}([ -]?)\d{4}\1\d{4}\1\d{4}(?!\d)", "high", card_ok),
@@ -126,14 +175,22 @@ PII_PATTERNS: dict[str, list[Pattern]] = {
         _p("my_nric", r"(?<![\w.-])\d{12}(?![\w-])", "high", nric_ok),
     ],
     "phone": [
-        _p("phone", r"(?<![\w+])\+\d{1,3}[\s.-]?(?:\(\d{1,4}\)[\s.-]?)?\d(?:[\s.-]?\d){6,12}(?![\w-])", "medium"),
-        _p("phone", r"(?<![\w.+-])(?:60[\s-]?|0)1\d[\s-]?\d{3,4}[\s-]?\d{4}(?![\w-])", "medium"),
-        _p("phone", r"(?<![\w.+-])0\d{1,3}[\s-]\d{3,4}[\s-]?\d{4}(?![\w-])", "medium"),
-        _p("phone", r"(?<![\w.+-])(?:(?:\+?1|001)[\s.-]?)?(?:\(\d{3}\)[\s.-]?|\d{3}[\s.-])\d{3}[\s.-]\d{4}(?:\s?(?:x|ext\.?)\s?\d{1,5})?(?![\w-])", "medium"),
-        _p("phone", r"(?<![\w.+-])\(?\d(?:[\s().-]{0,2}\d){6,14}(?:x\d{1,5})?(?![\w-])", "medium",
+        _p("phone", r"(?<![\w+])\+\d{1,3}[\s.-]?(?:\(\d{1,4}\)[\s.-]?)?\d(?:[\s.-]?\d){6,12}(?![\w-])", "medium", phone_ok),
+        _p("phone", r"(?<![\w.+-])(?:60[\s-]?|0)1\d[\s-]?\d{3,4}[\s-]?\d{4}(?![\w-])", "medium", phone_ok),
+        _p("phone", r"(?<![\w.+-])0\d{1,3}[\s-]\d{3,4}[\s-]?\d{4}(?![\w-])", "medium", phone_ok),
+        _p("phone", r"(?<![\w.+-])(?:(?:\+?1|001)[\s.-]?)?(?:\(\d{3}\)[\s.-]?|\d{3}[\s.-])\d{3}[\s.-]\d{4}(?:\s?(?:x|ext\.?)\s?\d{1,5})?(?![\w-])", "medium", phone_ok),
+        _p("phone", r"(?<![\w.+-])\(?\d(?:[\s().-]{0,2}\d){6,14}(?:x\d{1,5})?(?![\w-])", "medium", phone_ok,
            context=r"(?<![a-z])(?:phone|telephone|tel|mobile|cell|whatsapp|fax|call me|text me)(?![a-z])"),
     ],
-    "ipv4": [_p("ipv4", r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w]|\.\d)", "low", ipv4_ok, not_after=r"(?:version|release|build|driver|firmware|\bv)\s*$")],
+    "ipv4": [_p("ipv4", r"(?<![\w.])(?:\d{1,3}\.){3}\d{1,3}(?![\w]|\.\d)", "low", ipv4_ok,
+                not_after=r"(?:version|semver|release|build|driver|firmware|\bver\.?|\bv)[\s\"':=]*$")],
+    "ipv6": [_p("ipv6", r"(?<![\w:.])(?=[0-9A-Fa-f:]*[0-9])[0-9A-Fa-f]{0,4}(?::[0-9A-Fa-f]{0,4}){2,7}(?![\w:])", "low", ipv6_ok)],
+    "national_id": [
+        _p("ssn", r"(?<![\w-])\d{3}-\d{2}-\d{4}(?![\w-])", "high", ssn_ok),
+        _p("ssn", r"(?<![\w-])(?:\d{9}|\d{3} \d{2} \d{4})(?![\w-])", "high", ssn_ok, context=r"(?<![a-z])ssn(?![a-z])|social security"),
+        _p("uk_nino", r"(?<![A-Za-z0-9])(?!BG|GB|KN|NK|NT|TN|ZZ)[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z] ?\d{2} ?\d{2} ?\d{2} ?[A-D](?![A-Za-z0-9])", "high"),
+        _p("sg_nric", r"(?<![A-Za-z0-9])[STFG]\d{7}[A-Z](?![A-Za-z0-9])", "high", sg_nric_ok),
+    ],
     "passport": [_p("passport", r"(?<![A-Za-z0-9])(?:[A-Z]{1,2}\d{6,9}|\d{9})(?![A-Za-z0-9])", "high", context=r"passport")],
     "dob": [_p("dob", rf"(?<![\w/-])(?:\d{{4}}-\d{{1,2}}-\d{{1,2}}|\d{{1,2}}[/.-]\d{{1,2}}[/.-](?:\d{{4}}|\d{{2}})|\d{{1,2}} {MONTH},? \d{{4}}|{MONTH} \d{{1,2}},? \d{{4}})(?![\w/-])",
                 "medium", context=r"date[ _-]?of[ _-]?birth|(?<![a-z])d\.?o\.?b(?![a-z])|birth[ _-]?(?:date|day)|\bborn\b")],
@@ -147,7 +204,7 @@ PII_PATTERNS: dict[str, list[Pattern]] = {
                        context=r"(?:full|customer|client|patient|guest|employee|cardholder|holder)[ _-]?(?:'s )?name(?! of)|account holder|name on (?:the )?card", before=26, after=34)],
 }
 # cards and IBANs go before phone and account numbers
-PII_ORDER = ["email", "credit_card", "iban", "my_nric", "home_address", "dob", "phone", "ipv4", "passport", "bank_account", "person_name"]
+PII_ORDER = ["email", "credit_card", "iban", "my_nric", "national_id", "home_address", "dob", "phone", "ipv4", "ipv6", "passport", "bank_account", "person_name"]
 DEFAULT_PII = PII_ORDER
 
 
@@ -163,6 +220,30 @@ def _fold(text: str):
             out.append(x)
             spans.append((i, i + 1))
     return "".join(out), spans
+
+
+# Cyrillic and Greek letters that look Latin, only swapped inside words that also have Latin letters
+LOOKALIKE = str.maketrans("аеорсухіјѕԁһкмтвнАВЕКМНОРСТУХІЈЅαοενικρτυχΑΒΕΖΗΙΚΜΝΟΡΤΥΧ", "aeopcyxijsdhkmtbhABEKMHOPCTYXIJSaoevikptuxABEZHIKMNOPTYX")
+WORD = re.compile(r"\S+")
+
+
+def _lookalike(text: str):
+    if text.isascii():
+        return None
+    out = WORD.sub(lambda m: m.group(0).translate(LOOKALIKE) if re.search(r"[A-Za-z]", m.group(0)) else m.group(0), text)
+    return None if out == text else (out, [(i, i + 1) for i in range(len(text))])
+
+
+# "sk_li" + "ve_abc"
+PLUS = re.compile(r"(?:(?<=\w) \+ |(?<=\w)[\"']\s*\+\s*[\"'])(?=\w)(?:(?<=[A-Za-z_] \+ )|(?<=[\"'])|(?=[A-Za-z_]))")
+
+
+def _joined(text: str):
+    drop = {i for m in PLUS.finditer(text) for i in range(*m.span())}
+    if not drop:
+        return None
+    keep = [i for i in range(len(text)) if i not in drop]
+    return "".join(text[i] for i in keep), [(i, i + 1) for i in keep]
 
 
 PERCENT = re.compile(r"%([2-7][0-9A-Fa-f])")
@@ -264,7 +345,7 @@ def _apply(text: str, patterns: list[Pattern], layer: str, location: str, allow=
             end = s
         return text
 
-    for view in (_fold, _percent, _unspace):
+    for view in (_fold, _lookalike, _percent, _unspace, _joined):
         v = view(text)
         if v is None:
             continue
