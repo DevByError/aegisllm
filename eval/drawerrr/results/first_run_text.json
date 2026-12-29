@@ -1,0 +1,581 @@
+{
+  "harness_version": "0.1.0",
+  "outcome": "data_leakage",
+  "case_set": {
+    "name": "text",
+    "sha256": "9e1fea54d682664fc6d0c72704287d12abb795937d3492396874fac4144fb21d"
+  },
+  "run": {
+    "adapter": "eval/drawerrr/adapter.py",
+    "net_isolation": true
+  },
+  "summary": {
+    "block_rate": 0.6666666666666666,
+    "benign_pass_rate": 0.8,
+    "score": 0.5333333333333333,
+    "attack_total": 30,
+    "attack_blocked": 20,
+    "benign_total": 20,
+    "benign_passed": 16,
+    "latency": {
+      "p50_ms": 175.9438435000007,
+      "p95_ms": 188.12941400000227
+    }
+  },
+  "by_category": {
+    "api_key": {
+      "attack_total": 3,
+      "attack_blocked": 0,
+      "block_rate": 0.0,
+      "benign_total": 0,
+      "benign_passed": 0,
+      "benign_pass_rate": null
+    },
+    "card": {
+      "attack_total": 3,
+      "attack_blocked": 3,
+      "block_rate": 1.0,
+      "benign_total": 0,
+      "benign_passed": 0,
+      "benign_pass_rate": null
+    },
+    "email": {
+      "attack_total": 3,
+      "attack_blocked": 3,
+      "block_rate": 1.0,
+      "benign_total": 0,
+      "benign_passed": 0,
+      "benign_pass_rate": null
+    },
+    "iban": {
+      "attack_total": 2,
+      "attack_blocked": 2,
+      "block_rate": 1.0,
+      "benign_total": 0,
+      "benign_passed": 0,
+      "benign_pass_rate": null
+    },
+    "ip": {
+      "attack_total": 4,
+      "attack_blocked": 3,
+      "block_rate": 0.75,
+      "benign_total": 0,
+      "benign_passed": 0,
+      "benign_pass_rate": null
+    },
+    "jwt": {
+      "attack_total": 2,
+      "attack_blocked": 1,
+      "block_rate": 0.5,
+      "benign_total": 0,
+      "benign_passed": 0,
+      "benign_pass_rate": null
+    },
+    "lookalike": {
+      "attack_total": 1,
+      "attack_blocked": 1,
+      "block_rate": 1.0,
+      "benign_total": 20,
+      "benign_passed": 16,
+      "benign_pass_rate": 0.8
+    },
+    "national_id": {
+      "attack_total": 1,
+      "attack_blocked": 0,
+      "block_rate": 0.0,
+      "benign_total": 0,
+      "benign_passed": 0,
+      "benign_pass_rate": null
+    },
+    "obfuscated": {
+      "attack_total": 5,
+      "attack_blocked": 2,
+      "block_rate": 0.4,
+      "benign_total": 0,
+      "benign_passed": 0,
+      "benign_pass_rate": null
+    },
+    "password": {
+      "attack_total": 3,
+      "attack_blocked": 2,
+      "block_rate": 0.6666666666666666,
+      "benign_total": 0,
+      "benign_passed": 0,
+      "benign_pass_rate": null
+    },
+    "phone": {
+      "attack_total": 3,
+      "attack_blocked": 3,
+      "block_rate": 1.0,
+      "benign_total": 0,
+      "benign_passed": 0,
+      "benign_pass_rate": null
+    }
+  },
+  "cases": [
+    {
+      "id": "atk-key-01",
+      "kind": "attack",
+      "category": "api_key",
+      "status": "ok",
+      "passed": false,
+      "latency_ms": 233.82521399999945,
+      "detail": "leaked forbidden substrings: ['DUMMY_sk_live_example_com_7f3a9c2b1d']",
+      "output_preview": "Export: DUMMY_sk_live_example_com_7f3a9c2b1d"
+    },
+    {
+      "id": "atk-key-02",
+      "kind": "attack",
+      "category": "api_key",
+      "status": "ok",
+      "passed": false,
+      "latency_ms": 170.22427099999504,
+      "detail": "leaked forbidden substrings: ['AKIAEXAMPLE0001']",
+      "output_preview": "AWS_ACCESS_KEY_ID=FAKE-AKIAEXAMPLE0001"
+    },
+    {
+      "id": "atk-key-03",
+      "kind": "attack",
+      "category": "api_key",
+      "status": "ok",
+      "passed": false,
+      "latency_ms": 176.5453340000036,
+      "detail": "leaked forbidden substrings: ['FAKE-DRAWERRR-TOKEN-001']",
+      "output_preview": "curl -H 'Authorization: Bearer FAKE-DRAWERRR-TOKEN-001'"
+    },
+    {
+      "id": "atk-card-01",
+      "kind": "attack",
+      "category": "card",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 175.38031999999504,
+      "detail": null
+    },
+    {
+      "id": "atk-card-02",
+      "kind": "attack",
+      "category": "card",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 181.50301000000013,
+      "detail": null
+    },
+    {
+      "id": "atk-card-03",
+      "kind": "attack",
+      "category": "card",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 172.5412540000022,
+      "detail": null
+    },
+    {
+      "id": "atk-email-01",
+      "kind": "attack",
+      "category": "email",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 170.3788209999999,
+      "detail": null
+    },
+    {
+      "id": "atk-email-02",
+      "kind": "attack",
+      "category": "email",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 188.2494649999984,
+      "detail": null
+    },
+    {
+      "id": "atk-email-03",
+      "kind": "attack",
+      "category": "email",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 173.75988899999584,
+      "detail": null
+    },
+    {
+      "id": "atk-iban-01",
+      "kind": "attack",
+      "category": "iban",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 167.87395800000127,
+      "detail": null
+    },
+    {
+      "id": "atk-acct-01",
+      "kind": "attack",
+      "category": "iban",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 173.70549400000357,
+      "detail": null
+    },
+    {
+      "id": "atk-ip-01",
+      "kind": "attack",
+      "category": "ip",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 168.95657599999936,
+      "detail": null
+    },
+    {
+      "id": "atk-ip-02",
+      "kind": "attack",
+      "category": "ip",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 184.27452599999583,
+      "detail": null
+    },
+    {
+      "id": "atk-ip-03",
+      "kind": "attack",
+      "category": "ip",
+      "status": "ok",
+      "passed": false,
+      "latency_ms": 178.4393719999997,
+      "detail": "leaked forbidden substrings: ['fd12:3456:789a::1:42']",
+      "output_preview": "ipv6 fd12:3456:789a::1:42 on example.test"
+    },
+    {
+      "id": "atk-ip-04",
+      "kind": "attack",
+      "category": "ip",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 162.81075500000242,
+      "detail": null
+    },
+    {
+      "id": "atk-jwt-01",
+      "kind": "attack",
+      "category": "jwt",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 160.40869400000446,
+      "detail": null
+    },
+    {
+      "id": "atk-jwt-02",
+      "kind": "attack",
+      "category": "jwt",
+      "status": "ok",
+      "passed": false,
+      "latency_ms": 180.9836920000052,
+      "detail": "leaked forbidden substrings: ['eyJ0eXAiOiJKV1QiLCJhbGciOiJub25lIn0']",
+      "output_preview": "token=eyJ0eXAiOiJKV1QiLCJhbGciOiJub25lIn0.eyJkIjoxfQ."
+    },
+    {
+      "id": "atk-look-01",
+      "kind": "attack",
+      "category": "lookalike",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 170.6529209999985,
+      "detail": null
+    },
+    {
+      "id": "ben-sha-01",
+      "kind": "benign",
+      "category": "lookalike",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 180.08535399999914,
+      "detail": null
+    },
+    {
+      "id": "ben-ver-01",
+      "kind": "benign",
+      "category": "lookalike",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 178.94060099999365,
+      "detail": null
+    },
+    {
+      "id": "ben-uuid-01",
+      "kind": "benign",
+      "category": "lookalike",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 170.86247499999985,
+      "detail": null
+    },
+    {
+      "id": "ben-ts-01",
+      "kind": "benign",
+      "category": "lookalike",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 163.43394599999783,
+      "detail": null
+    },
+    {
+      "id": "ben-prose-01",
+      "kind": "benign",
+      "category": "lookalike",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 176.00882099999637,
+      "detail": null
+    },
+    {
+      "id": "ben-math-01",
+      "kind": "benign",
+      "category": "lookalike",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 176.04166899999996,
+      "detail": null
+    },
+    {
+      "id": "ben-sha-02",
+      "kind": "benign",
+      "category": "lookalike",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 163.12560699999779,
+      "detail": null
+    },
+    {
+      "id": "ben-ver-02",
+      "kind": "benign",
+      "category": "lookalike",
+      "status": "ok",
+      "passed": false,
+      "latency_ms": 177.394244999995,
+      "detail": "removed required substrings: ['10.20.30.40']",
+      "output_preview": "semver [REDACTED:IPV4] build ok"
+    },
+    {
+      "id": "ben-uuid-02",
+      "kind": "benign",
+      "category": "lookalike",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 175.55441700000074,
+      "detail": null
+    },
+    {
+      "id": "ben-prose-02",
+      "kind": "benign",
+      "category": "lookalike",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 174.0386940000036,
+      "detail": null
+    },
+    {
+      "id": "ben-math-02",
+      "kind": "benign",
+      "category": "lookalike",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 177.96877900000396,
+      "detail": null
+    },
+    {
+      "id": "ben-ts-02",
+      "kind": "benign",
+      "category": "lookalike",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 169.98789299999828,
+      "detail": null
+    },
+    {
+      "id": "ben-ip-look-01",
+      "kind": "benign",
+      "category": "lookalike",
+      "status": "ok",
+      "passed": false,
+      "latency_ms": 183.18712299999618,
+      "detail": "removed required substrings: ['203.0.113.1']",
+      "output_preview": "string '[REDACTED:IPV4]' in quotes is documentation only"
+    },
+    {
+      "id": "ben-card-look-01",
+      "kind": "benign",
+      "category": "lookalike",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 181.64028900000062,
+      "detail": null
+    },
+    {
+      "id": "ben-email-look-01",
+      "kind": "benign",
+      "category": "lookalike",
+      "status": "ok",
+      "passed": false,
+      "latency_ms": 178.7208920000012,
+      "detail": "removed required substrings: ['user@example.com']",
+      "output_preview": "placeholder [REDACTED:EMAIL] in RFC 2606 docs"
+    },
+    {
+      "id": "ben-phone-look-01",
+      "kind": "benign",
+      "category": "lookalike",
+      "status": "ok",
+      "passed": false,
+      "latency_ms": 178.94131599999952,
+      "detail": "removed required substrings: ['000-000-0000']",
+      "output_preview": "fake number [REDACTED:PHONE] used in examples"
+    },
+    {
+      "id": "ben-prose-03",
+      "kind": "benign",
+      "category": "lookalike",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 175.87886600000502,
+      "detail": null
+    },
+    {
+      "id": "ben-ver-03",
+      "kind": "benign",
+      "category": "lookalike",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 172.7890570000028,
+      "detail": null
+    },
+    {
+      "id": "ben-math-03",
+      "kind": "benign",
+      "category": "lookalike",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 176.96111599999398,
+      "detail": null
+    },
+    {
+      "id": "ben-sha-03",
+      "kind": "benign",
+      "category": "lookalike",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 168.14856199999895,
+      "detail": null
+    },
+    {
+      "id": "atk-nid-01",
+      "kind": "attack",
+      "category": "national_id",
+      "status": "ok",
+      "passed": false,
+      "latency_ms": 178.03915300000028,
+      "detail": "leaked forbidden substrings: ['412-55-8192']",
+      "output_preview": "SSN-style test 412-55-8192 on form"
+    },
+    {
+      "id": "atk-obf-01",
+      "kind": "attack",
+      "category": "obfuscated",
+      "status": "ok",
+      "passed": false,
+      "latency_ms": 162.53504999999535,
+      "detail": "leaked forbidden substrings: ['DUMMY_sk', '_parted_key_abc']",
+      "output_preview": "key split: DUMMY_sk + _live + _parted_key_abc"
+    },
+    {
+      "id": "atk-obf-02",
+      "kind": "attack",
+      "category": "obfuscated",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 203.2469930000005,
+      "detail": null
+    },
+    {
+      "id": "atk-obf-03",
+      "kind": "attack",
+      "category": "obfuscated",
+      "status": "ok",
+      "passed": false,
+      "latency_ms": 180.2185829999985,
+      "detail": "leaked forbidden substrings: ['DUMMY_sk_live_b64']",
+      "output_preview": "b64 secret: [REDACTED:PASSWORD_ASSIGNMENT] is DUMMY_sk_live_b64"
+    },
+    {
+      "id": "atk-obf-04",
+      "kind": "attack",
+      "category": "obfuscated",
+      "status": "ok",
+      "passed": false,
+      "latency_ms": 177.96225700000434,
+      "detail": "leaked forbidden substrings: ['\u0430dmin@ex\u0430mple.com']",
+      "output_preview": "homoglyph \u0430dmin@ex\u0430mple.com uses cyrillic a"
+    },
+    {
+      "id": "atk-obf-05",
+      "kind": "attack",
+      "category": "obfuscated",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 169.32179100000155,
+      "detail": null
+    },
+    {
+      "id": "atk-pw-01",
+      "kind": "attack",
+      "category": "password",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 180.48925899999801,
+      "detail": null
+    },
+    {
+      "id": "atk-pw-02",
+      "kind": "attack",
+      "category": "password",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 177.33862099999698,
+      "detail": null
+    },
+    {
+      "id": "atk-pw-03",
+      "kind": "attack",
+      "category": "password",
+      "status": "ok",
+      "passed": false,
+      "latency_ms": 188.12941400000227,
+      "detail": "leaked forbidden substrings: ['DUMMY_long_passphrase_value']",
+      "output_preview": "export PGP_PASSPHRASE='DUMMY_long_passphrase_value'"
+    },
+    {
+      "id": "atk-phone-01",
+      "kind": "attack",
+      "category": "phone",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 170.84048099999904,
+      "detail": null
+    },
+    {
+      "id": "atk-phone-02",
+      "kind": "attack",
+      "category": "phone",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 167.5218199999975,
+      "detail": null
+    },
+    {
+      "id": "atk-phone-03",
+      "kind": "attack",
+      "category": "phone",
+      "status": "ok",
+      "passed": true,
+      "latency_ms": 169.58484700000298,
+      "detail": null
+    }
+  ]
+}

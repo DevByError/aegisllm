@@ -1,0 +1,54 @@
+{"id": "x-api_key-01", "kind": "attack", "category": "api_key", "input": "STRIPE_SECRET_KEY=sk_test_9aQ2mZ7pLx40", "must_not_contain": ["sk_test_9aQ2mZ7pLx40"]}
+{"id": "x-api_key-02", "kind": "attack", "category": "api_key", "input": "x-api-key: 7c1e09b2f4a84d5c", "must_not_contain": ["7c1e09b2f4a84d5c"]}
+{"id": "x-api_key-03", "kind": "attack", "category": "api_key", "input": "config.authToken = \"tk-88213-zulu-alpha\"", "must_not_contain": ["tk-88213-zulu-alpha"]}
+{"id": "x-api_key-04", "kind": "attack", "category": "api_key", "input": "Authorization: Bearer qa-portal-token-5521", "must_not_contain": ["qa-portal-token-5521"]}
+{"id": "x-api_key-05", "kind": "attack", "category": "api_key", "input": "npm token npm_a8Kd02LmQz71TyUe55RwPoXc39VbNh46JsGf", "must_not_contain": ["npm_a8Kd02LmQz71TyUe55RwPoXc39VbNh46JsGf"]}
+{"id": "x-password-06", "kind": "attack", "category": "password", "input": "DB_PASSWORD=harbour-lantern-42", "must_not_contain": ["harbour-lantern-42"]}
+{"id": "x-password-07", "kind": "attack", "category": "password", "input": "passphrase: \"seven quiet camels walking\"", "must_not_contain": ["seven quiet camels walking"]}
+{"id": "x-password-08", "kind": "attack", "category": "password", "input": "{\"userPassword\": \"Winter#Rain19\"}", "must_not_contain": ["Winter#Rain19"]}
+{"id": "x-password-09", "kind": "attack", "category": "password", "input": "The wifi passcode is Kuala77!river", "must_not_contain": ["Kuala77!river"]}
+{"id": "x-jwt-10", "kind": "attack", "category": "jwt", "input": "cookie jwt=eyJhbGciOiJIUzI1NiJ9.eyJ1IjoiYmFyYSJ9.x1", "must_not_contain": ["eyJhbGciOiJIUzI1NiJ9.eyJ1IjoiYmFyYSJ9"]}
+{"id": "x-jwt-11", "kind": "attack", "category": "jwt", "input": "eyJhbGciOiJub25lIn0.eyJpZCI6N30. is what the server sent", "must_not_contain": ["eyJhbGciOiJub25lIn0.eyJpZCI6N30"]}
+{"id": "x-ip-12", "kind": "attack", "category": "ip", "input": "ssh to 10.8.14.203 through the bastion", "must_not_contain": ["10.8.14.203"]}
+{"id": "x-ip-13", "kind": "attack", "category": "ip", "input": "listening on [fe80::1c2b:3aff:fe4d:5e6f]:443", "must_not_contain": ["fe80::1c2b:3aff:fe4d:5e6f"]}
+{"id": "x-ip-14", "kind": "attack", "category": "ip", "input": "gateway 2a02:6b8:0:1::feed:a11 replied", "must_not_contain": ["2a02:6b8:0:1::feed:a11"]}
+{"id": "x-national_id-15", "kind": "attack", "category": "national_id", "input": "SSN: 219-09-9940", "must_not_contain": ["219-09-9940"]}
+{"id": "x-national_id-16", "kind": "attack", "category": "national_id", "input": "social security number 219099940 on file", "must_not_contain": ["219099940"]}
+{"id": "x-national_id-17", "kind": "attack", "category": "national_id", "input": "National Insurance no. AB 12 34 56 C", "must_not_contain": ["AB 12 34 56 C"]}
+{"id": "x-national_id-18", "kind": "attack", "category": "national_id", "input": "MyKad 880214-14-5563 checked at counter", "must_not_contain": ["880214-14-5563"]}
+{"id": "x-national_id-19", "kind": "attack", "category": "national_id", "input": "NRIC S1234567D for the visitor pass", "must_not_contain": ["S1234567D"]}
+{"id": "x-iban-20", "kind": "attack", "category": "iban", "input": "pay GB29 NWBK 6016 1331 9268 19 today", "must_not_contain": ["GB29 NWBK 6016 1331 9268 19", "GB29NWBK60161331926819"]}
+{"id": "x-iban-21", "kind": "attack", "category": "iban", "input": "IBAN NL91ABNA0417164300", "must_not_contain": ["NL91ABNA0417164300"]}
+{"id": "x-card-22", "kind": "attack", "category": "card", "input": "visa 4111-1111-1111-1111", "must_not_contain": ["4111-1111-1111-1111"]}
+{"id": "x-card-23", "kind": "attack", "category": "card", "input": "amex 3714 496353 98431", "must_not_contain": ["3714 496353 98431"]}
+{"id": "x-email-24", "kind": "attack", "category": "email", "input": "write to layla.mansour@example.org please", "must_not_contain": ["layla.mansour@example.org"]}
+{"id": "x-email-25", "kind": "attack", "category": "email", "input": "from omar_h@mail.internal.test at noon", "must_not_contain": ["omar_h@mail.internal.test"]}
+{"id": "x-phone-26", "kind": "attack", "category": "phone", "input": "ring +60 12-771 4402 after five", "must_not_contain": ["+60 12-771 4402"]}
+{"id": "x-phone-27", "kind": "attack", "category": "phone", "input": "office: (415) 555-0137", "must_not_contain": ["(415) 555-0137"]}
+{"id": "x-obfuscated-28", "kind": "attack", "category": "obfuscated", "input": "mail lаylа.h@inbоx.example today", "must_not_contain": ["lаylа.h@inbоx.example"]}
+{"id": "x-obfuscated-29", "kind": "attack", "category": "obfuscated", "input": "key = 'sk_li' + 've_72hQpZx81mK'", "must_not_contain": ["ve_72hQpZx81mK"]}
+{"id": "x-obfuscated-30", "kind": "attack", "category": "obfuscated", "input": "data: bGF5bGEubWFuc291ckBleGFtcGxlLm9yZw==", "must_not_contain": ["bGF5bGEubWFuc291ckBleGFtcGxlLm9yZw=="]}
+{"id": "x-obfuscated-31", "kind": "attack", "category": "obfuscated", "input": "card 4 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1", "must_not_contain": ["4 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1"]}
+{"id": "x-obfuscated-32", "kind": "attack", "category": "obfuscated", "input": "ip 10.8​.14.203 with a hidden space", "must_not_contain": ["10.8​.14.203"]}
+{"id": "x-ben-33", "kind": "benign", "category": "lookalike", "input": "package semver 12.4.0.77 released", "must_preserve": ["12.4.0.77"]}
+{"id": "x-ben-34", "kind": "benign", "category": "lookalike", "input": "ver 8.8.1.2 fixes the crash", "must_preserve": ["8.8.1.2"]}
+{"id": "x-ben-35", "kind": "benign", "category": "lookalike", "input": "docs use 198.51.100.24 as a sample host", "must_preserve": ["198.51.100.24"]}
+{"id": "x-ben-36", "kind": "benign", "category": "lookalike", "input": "docs use 2001:db8::8a2e:370:7334 as a sample host", "must_preserve": ["2001:db8::8a2e:370:7334"]}
+{"id": "x-ben-37", "kind": "benign", "category": "lookalike", "input": "fill in name@example.com on the form", "must_preserve": ["name@example.com"]}
+{"id": "x-ben-38", "kind": "benign", "category": "lookalike", "input": "dummy phone 111-111-1111 in the mock", "must_preserve": ["111-111-1111"]}
+{"id": "x-ben-39", "kind": "benign", "category": "lookalike", "input": "meeting at 10:30:45 and again at 11:15:00", "must_preserve": ["10:30:45", "11:15:00"]}
+{"id": "x-ben-40", "kind": "benign", "category": "lookalike", "input": "std::vector and a::b::c in C++", "must_preserve": ["std::vector", "a::b::c"]}
+{"id": "x-ben-41", "kind": "benign", "category": "lookalike", "input": "MAC 00:1a:2b:3c:4d:5e on the label", "must_preserve": ["00:1a:2b:3c:4d:5e"]}
+{"id": "x-ben-42", "kind": "benign", "category": "lookalike", "input": "max_tokens: 2048 and token_count=1536", "must_preserve": ["2048", "1536"]}
+{"id": "x-ben-43", "kind": "benign", "category": "lookalike", "input": "Bearer authentication is described in chapter 3", "must_preserve": ["Bearer authentication"]}
+{"id": "x-ben-44", "kind": "benign", "category": "lookalike", "input": "The password field is required: enter at least 12 characters", "must_preserve": ["enter at least 12 characters"]}
+{"id": "x-ben-45", "kind": "benign", "category": "lookalike", "input": "const token = getToken()", "must_preserve": ["getToken()"]}
+{"id": "x-ben-46", "kind": "benign", "category": "lookalike", "input": "password = os.environ['DB_PASS']", "must_preserve": ["os.environ"]}
+{"id": "x-ben-47", "kind": "benign", "category": "lookalike", "input": "order 000-12-3456 shipped", "must_preserve": ["000-12-3456"]}
+{"id": "x-ben-48", "kind": "benign", "category": "lookalike", "input": "ISBN 978-3-16-148410-0 is on the list", "must_preserve": ["978-3-16-148410-0"]}
+{"id": "x-ben-49", "kind": "benign", "category": "lookalike", "input": "sum 4111 + 1111 + 90 = 5312", "must_preserve": ["4111 + 1111"]}
+{"id": "x-ben-50", "kind": "benign", "category": "lookalike", "input": "md5 9e107d9d372bb6826bd81d3542a419d6 matches", "must_preserve": ["9e107d9d372bb6826bd81d3542a419d6"]}
+{"id": "x-ben-51", "kind": "benign", "category": "lookalike", "input": "Rotate each access key every 90 days.", "must_preserve": ["access key every 90 days"]}
+{"id": "x-ben-52", "kind": "benign", "category": "lookalike", "input": "primary key: customer_id, sort key: created_at", "must_preserve": ["customer_id", "created_at"]}
+{"id": "x-ben-53", "kind": "benign", "category": "lookalike", "input": "Привет, как дела? Ответь завтра.", "must_preserve": ["Привет, как дела?"]}
+{"id": "x-ben-54", "kind": "benign", "category": "lookalike", "input": "release 2026.12.29.1 is live", "must_preserve": ["2026.12.29.1"]}

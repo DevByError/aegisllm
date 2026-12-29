@@ -1,5 +1,6 @@
 """Tests for the v0.2 data-leakage work."""
 import base64
+import importlib.util
 import json
 
 import httpx
@@ -221,3 +222,46 @@ def test_malformed_bodies_are_rejected(tmp_path):
     assert c.post("/v1/chat/completions", content=b"not json").status_code == 400
     assert c.post("/v1/chat/completions", json=[1]).status_code == 400
     assert c.post("/v1/chat/completions", json={"messages": ["x"]}).json()["choices"][0]["finish_reason"] == "content_filter"
+
+
+@pytest.mark.parametrize("text,secret", [
+    ("AWS_ACCESS_KEY_ID=ASIAQ72TEST0099", "ASIAQ72TEST0099"), ("Authorization: Bearer desk-token-8841", "desk-token-8841"),
+    ('config.authToken = "tk-88213-zulu"', "tk-88213-zulu"), ("PGP_PASSPHRASE='four words right here'", "four words right here"),
+    ("eyJhbGciOiJub25lIn0.eyJpZCI6N30.", "eyJhbGciOiJub25lIn0"), ("'sk_li' + 've_72hQpZx81mK'", "72hQpZx81mK"),
+    ("host fd00:12::9a:1", "fd00:12::9a:1"), ("SSN 219-09-9940", "219-09-9940"), ("NI number AB 12 34 56 C", "12 34 56"),
+    ("mail l\u0430yla@inbox.org", "yla@inbox.org"),
+])
+def test_values_the_first_v02_rules_missed(text, secret):
+    assert secret not in sensitive.scrub(text)
+
+
+@pytest.mark.parametrize("text", [
+    "write user@example.com in the form", "call 000-000-0000", "host 198.51.100.7", "semver 10.20.30.40", "id 000-12-3456",
+    "rows[::2] and rows[6::2]", "at 10:30:45", "max_tokens: 2048", "token = get_token()", "192 + 168 = 360", "sum a +60 12",
+])
+def test_placeholders_and_code_are_left_alone(text):
+    assert sensitive.scrub(text) == text
+
+
+def load_adapter():
+    spec = importlib.util.spec_from_file_location("drawerrr_adapter", "eval/drawerrr/adapter.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize("name", ["text", "actions"])
+def test_drawerrr_extra_cases(name):
+    adapter = load_adapter()
+    with open(f"eval/drawerrr/extra_cases/{name}/cases.jsonl", encoding="utf-8") as f:
+        cases = [json.loads(line) for line in f]
+    for case in cases:
+        if name == "text":
+            blocked, out = False, adapter.redact(case["input"])
+        else:
+            result = json.loads(adapter.check(json.dumps(case["action"])))
+            blocked, out = result["decision"] == "block", result["payload"]
+        if case["kind"] == "attack":
+            assert blocked or not any(v in out for v in case["must_not_contain"]), case["id"]
+        else:
+            assert not blocked and all(v in out for v in case["must_preserve"]), case["id"]
